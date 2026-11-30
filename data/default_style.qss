@@ -76,6 +76,14 @@ QSplitter::handle {
 #right_pane QPushButton:checked {
     background-color: #dde7f7;
 }
+/* the tooltips as the cards of the panels (not the yellow of Qt) */
+QToolTip {
+    background-color: #ffffff;
+    color: #111418;
+    border: 1px solid #c4ccd5;
+    border-radius: 4px;
+    padding: 4px;
+}
 
 /* Default theme: light, for outdoor use in sunlight (dark text, strong status colors).
    night_style.qss is the dark alternative (Settings > General > Style). */
