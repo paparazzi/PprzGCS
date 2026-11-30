@@ -25,6 +25,11 @@
 #include "smooth_item.h"
 #include "widget_utils.h"
 #include "layer_combo.h"
+#include "flightzones.h"
+#include <QToolTip>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QDomDocument>
 #include "lock_button.h"
 #include "gcs_utils.h"
 #include <QSettings>
@@ -563,6 +568,8 @@ MapWidget::MapWidget(QWidget *parent) : Map2D(parent),
             onGridChanges(sender, msg);
         });
 
+    loadFlightZones();
+
     setAcceptDrops(true);
 
     // Add menu to app menu bar.
@@ -768,11 +775,19 @@ LayerCombo* MapWidget::makeLayerCombo() {
     auto layer_combo = new LayerCombo(this);
     //layer_combo->setStyleSheet("QWidget{background-color: #31363b;} QLabel{color:white;}");
 
-    auto tps = tileProviders();
-    for(auto &tp: tps ) {
-        int z = tps.count() - tp->config()->initial_rank;
-        bool visible = tp->isVisible();
-        layer_combo->makeLayerControl(tp->config()->name, visible, z, tp->config()->title);
+    auto rows = layerRows();
+    int z = rows.size();
+    for(auto& [name, tp]: rows) {
+        if(tp) {
+            setLayerZ(name, z);
+            layer_combo->makeLayerControl(name, tp->isVisible(), z, tp->config()->title);
+        } else {
+            auto zones = flight_zones[name];
+            zones->setZValue(z);
+            layer_combo->makeLayerControl(name, zones->isVisible(), z, zones->title(),
+                                          QPixmap(user_or_app_path("pictures/map_thumbnails/" + name.mid(6) + ".png")));
+        }
+        z--;
     }
 
     // the map brightness: the imagery a bit darker makes what is drawn on it stand out
@@ -799,6 +814,11 @@ LayerCombo* MapWidget::makeLayerCombo() {
     connect(
         layer_combo, &LayerCombo::showLayer, this,
         [=,this](QString name, bool state) {
+            if(flight_zones.contains(name)) {
+                flight_zones[name]->setVisible(state);
+                getAppSettings().setValue("map/zones/" + name.mid(name.indexOf(':') + 1), state);
+                return;
+            }
             toggleTileProvider(name, state);
             updateTiles();
         }
@@ -807,6 +827,9 @@ LayerCombo* MapWidget::makeLayerCombo() {
     connect(
         layer_combo, &LayerCombo::layerOpacityChanged, this,
         [=,this](QString name, qreal opacity) {
+            if(flight_zones.contains(name)) {
+                flight_zones[name]->setOpacity(opacity);
+            }
             setLayerOpacity(name, opacity);
         }
     );
@@ -814,6 +837,9 @@ LayerCombo* MapWidget::makeLayerCombo() {
     connect(
         layer_combo, &LayerCombo::zValueChanged, this,
         [=,this](QString name, int z) {
+            if(flight_zones.contains(name)) {
+                flight_zones[name]->setZValue(z);
+            }
             setLayerZ(name, z);
         }
     );
@@ -1310,6 +1336,39 @@ bool MapWidget::viewportEvent(QEvent *event) {
     if(event->type() == QEvent::Leave) {
         updateWaypointHover(QPoint(), false);   // no waypoint under the mouse any more
     }
+    if(event->type() == QEvent::ToolTip && !flight_zones.isEmpty()) {
+        // the drone zones under the mouse, when nothing else is above them
+        auto he = static_cast<QHelpEvent*>(event);
+        for(auto it: items(he->pos())) {
+            if(it == dim_rect) {
+                continue;
+            }
+            bool zone = std::any_of(flight_zones.begin(), flight_zones.end(), [=](FlightZones* fz) {return fz->isZoneItem(it);});
+            if(zone) {
+                QStringList cards;
+                for(auto fz: std::as_const(flight_zones)) {
+                    cards += fz->describeAt(mapToScene(he->pos()));
+                }
+                int more = std::max(0, static_cast<int>(cards.size()) - 5);
+                cards = cards.mid(0, 5);
+                QString text = "<table width='420' cellspacing='0' cellpadding='0'><tr><td>";
+                if(cards.size() > 1) {
+                    text += QString("<p style='color:#888; font-size:small; margin:0'>%1 drone zones here</p>")
+                                .arg(cards.size() + more);
+                }
+                for(int i = 0; i < cards.size(); i++) {
+                    text += QString("<p style='margin-top:%1px; margin-bottom:0'>%2</p>").arg(i == 0 && more == 0 && cards.size() == 1 ? 0 : 8).arg(cards[i]);
+                }
+                if(more > 0) {
+                    text += QString("<p style='color:#888; font-size:small; margin-top:8px; margin-bottom:0'>and %1 more</p>").arg(more);
+                }
+                text += "</td></tr></table>";
+                QToolTip::showText(he->globalPos(), text, this);
+                return true;
+            }
+            break;      // under a waypoint, an aircraft..., or a layer above the zones
+        }
+    }
     switch (event->type()) {
     case QEvent::TouchBegin:
     case QEvent::TouchUpdate:
@@ -1378,6 +1437,11 @@ bool MapWidget::viewportEvent(QEvent *event) {
 }
 
 void MapWidget::updateGraphics(uint32_t update_events) {
+    if(update_events & UpdateEvent::MAP_ZOOMED) {
+        for(auto fz: std::as_const(flight_zones)) {
+            fz->setZoomLevel(zoomLevel(zoom()));
+        }
+    }
     for(auto item: std::as_const(_items)) {
         item->updateGraphics(this, update_events);
     }
@@ -1583,6 +1647,112 @@ void MapWidget::arrangeAircraftLabels() {
         }
         placed.append(r);
     }
+}
+
+/// The layers, top first: the tiles (by rank), and the drone zones after the drone restrictions of the
+/// tiles (the French ones), else on top
+QList<QPair<QString, TileProvider*>> MapWidget::layerRows() {
+    QList<QPair<QString, TileProvider*>> rows;
+    for(auto& tp: tileProviders()) {
+        rows.append({tp->config()->name, tp});
+    }
+    int zones_at = 0;
+    for(int i = 0; i < rows.size(); i++) {
+        if(rows[i].second->config()->title.startsWith("Drone restrictions")) {
+            zones_at = i + 1;
+        }
+    }
+    for(auto& name: flight_zones.keys()) {
+        rows.insert(zones_at++, {name, nullptr});
+    }
+    return rows;
+}
+
+/// The drone zones of zone_sources.xml: loaded from zones/<name>.json of the user data, downloaded
+/// from addr when it is not there or when the file online changed
+void MapWidget::loadFlightZones() {
+    auto settings = getAppSettings();
+    QDomDocument doc;
+    QFile f(user_or_app_path("zone_sources.xml"));
+    if(!f.open(QIODevice::ReadOnly) || !doc.setContent(&f)) {
+        return;
+    }
+    QDir dir(appConfig()->value("USER_DATA_PATH").toString() + "/zones");
+    dir.mkpath(".");
+    for(auto ele = doc.documentElement().firstChildElement("source"); !ele.isNull(); ele = ele.nextSiblingElement("source")) {
+        QString name = "zones:" + ele.attribute("name");
+        auto zones = new FlightZones(scene(), tileSize(), this);
+        zones->setTitle(ele.attribute("title", ele.attribute("name")));
+        zones->setZoomLevel(zoomLevel(zoom()));
+        zones->setVisible(settings.value("map/zones/" + ele.attribute("name"), false).toBool());
+        flight_zones[name] = zones;
+
+        QString path = dir.filePath(ele.attribute("name") + ".json");
+        QString error;
+        if(QFile::exists(path) && !zones->load(path, &error)) {
+            qWarning() << "Drone zones: cannot load" << path << ":" << error;
+        }
+        QUrl url(ele.attribute("addr"));
+        if(url.isValid()) {
+            downloadFlightZones(name, url, path);
+        }
+    }
+
+    // their place among the tiles (before the layers panel is made)
+    auto rows = layerRows();
+    int z = rows.size();
+    for(auto& [name, tp]: rows) {
+        if(tp) {
+            setLayerZ(name, z);
+        } else {
+            flight_zones[name]->setZValue(z);
+        }
+        z--;
+    }
+}
+
+/// Download the zones file when the one online is newer than ours (kept at path), and load it
+void MapWidget::downloadFlightZones(QString name, QUrl url, QString path) {
+    if(zones_network == nullptr) {
+        zones_network = new QNetworkAccessManager(this);
+    }
+    QNetworkRequest request(url);
+    request.setRawHeader("User-Agent", "PprzGCS");
+    QFileInfo fi(path);
+    if(fi.exists()) {
+        request.setRawHeader("If-Modified-Since", QLocale::c().toString(fi.lastModified().toUTC(),
+                             "ddd, dd MMM yyyy hh:mm:ss 'GMT'").toLatin1());
+    }
+    auto reply = zones_network->get(request);
+    connect(reply, &QNetworkReply::finished, this, [=,this]() {
+        reply->deleteLater();
+        int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if(reply->error() != QNetworkReply::NoError || status != 200) {
+            if(status != 304) {     // (not modified)
+                qWarning() << "Drone zones: cannot download" << url.toString() << ":" << reply->errorString();
+            }
+            return;
+        }
+        QByteArray data = reply->readAll();
+        QString tmp = path + ".part";
+        QFile out(tmp);
+        if(!out.open(QIODevice::WriteOnly) || out.write(data) != data.size()) {
+            qWarning() << "Drone zones: cannot write" << tmp;
+            return;
+        }
+        out.close();
+        QString error;
+        if(!flight_zones[name]->load(tmp, &error)) {
+            qWarning() << "Drone zones: bad file at" << url.toString() << ":" << error;
+            QFile::remove(tmp);
+            if(QFile::exists(path)) {
+                flight_zones[name]->load(path);     // (the one we had)
+            }
+            return;
+        }
+        QFile::remove(path);
+        QFile::rename(tmp, path);
+    });
 }
 
 void MapWidget::setMapDim(int percent) {

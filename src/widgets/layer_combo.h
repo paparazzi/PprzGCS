@@ -14,7 +14,8 @@ public:
     void addLayerControl(MapLayerControl* mlc);
     /// above the layers (e.g. the map brightness)
     void addTopWidget(QWidget* w) {w->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed); content_layout->insertWidget(0, w);}
-    void makeLayerControl(QString name, bool initialState, int z, QString title = QString());
+    /// (no thumbnail: the one of pictures/map_thumbnails/<name>.png)
+    void makeLayerControl(QString name, bool initialState, int z, QString title = QString(), QPixmap thumbnail = QPixmap());
     bool eventFilter(QObject *object, QEvent *event);
 
     void setPopo(QPoint p) {_pos = p;}

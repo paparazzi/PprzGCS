@@ -1,0 +1,9 @@
+<!-- The geographical zones for drones (EUROCAE ED-318 GeoJSON files): a layer each in the Map layers
+     panel, after the drone restrictions of the tiles. The file is downloaded from addr to zones/<name>.json
+     in the user data, and loaded from there (again when the file online changed). -->
+<sources>
+	<source
+		name="ZonesNL" title="Drone restrictions (NL)"
+		addr="https://docs.paparazziuav.org/pprzgcs-tiles/ZONES_NL/zones.json"
+	/>
+</sources>

@@ -75,6 +75,8 @@ void GraphicsCircle::paint(QPainter *painter, const QStyleOptionGraphicsItem *op
         (near <= out_draw + margin && (filled || far >= in_draw - margin));
 
     if(ring_exposed) {
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);     // (the map is not antialiased)
         path_draw = QPainterPath();
         if(style == DEFAULT) {
             path_draw.addEllipse(outter_draw);
@@ -96,6 +98,7 @@ void GraphicsCircle::paint(QPainter *painter, const QStyleOptionGraphicsItem *op
             painter->setPen(Qt::NoPen);
             painter->drawPath(fillpath);
         }
+        painter->restore();
     }
 
     if(display_radius && !text.isEmpty()) {
