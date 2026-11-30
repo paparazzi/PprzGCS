@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QtWidgets>
 #include <QFileInfo>
+#include <QDomDocument>
 #include <pprzmain.h>
 #include "gcs_utils.h"
 #include "globalconfig.h"
@@ -36,6 +37,42 @@ void default_setting(QString key, QVariant value) {
     if(!settings.contains(key)) {
         settings.setValue(key, value);
     }
+}
+
+/// the profiles of default_profiles.xml (e.g. cyberzoo, with its cameras): each added once to the settings,
+/// then a profile like the others (edited, renamed or deleted: not added again)
+void add_default_profiles() {
+    QFile file(user_or_app_path("default_profiles.xml"));
+    QDomDocument doc;
+    if(!file.open(QIODevice::ReadOnly) || !doc.setContent(&file)) {
+        return;
+    }
+    auto settings = getAppSettings();
+    QStringList added = settings.value("profiles_added").toStringList();
+    auto profiles = doc.documentElement().elementsByTagName("profile");
+    for(int i = 0; i < profiles.size(); i++) {
+        auto p = profiles.item(i).toElement();
+        QString name = p.attribute("name");
+        if(name.isEmpty() || added.contains(name, Qt::CaseInsensitive)) {
+            continue;
+        }
+        added.append(name);
+        if(profileNames().contains(name, Qt::CaseInsensitive)) {
+            continue;   // this computer has one of that name already: kept
+        }
+        QList<CameraConfig> cameras;
+        auto cams = p.elementsByTagName("camera");
+        for(int j = 0; j < cams.size(); j++) {
+            auto c = cams.item(j).toElement();
+            CameraConfig config;
+            config.source = c.attribute("source");
+            config.label = c.attribute("label");
+            config.record = c.attribute("record", "true") == "true";
+            cameras.append(config);
+        }
+        VideoRecorder::saveCameraConfigs(cameras, name);
+    }
+    settings.setValue("profiles_added", added);
 }
 
 void set_app_settings() {
@@ -145,6 +182,7 @@ void set_app_settings() {
     default_setting("APP_LAYOUT_FILE", "default_layout.xml");
     default_setting("groups_conf", "swarm.xml");
 
+    add_default_profiles();
 }
 
 
