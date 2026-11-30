@@ -102,7 +102,8 @@ done
 candidate() {
   local name version
   for name in ${1//|/ }; do
-    version="$(apt-cache policy "$name" 2> /dev/null | sed -n 's/^  Candidate: //p')"
+    # apt-cache translates "Candidate" and "(none)"; keep parsed output stable.
+    version="$(LC_ALL=C apt-cache policy "$name" 2> /dev/null | sed -n 's/^  Candidate: //p')"
     if [ -n "$version" ] && [ "$version" != "(none)" ]; then
       echo "$name"
       return
