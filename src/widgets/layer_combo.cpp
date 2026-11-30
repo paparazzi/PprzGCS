@@ -153,13 +153,12 @@ void LayerCombo::mouseReleaseEvent(QMouseEvent* e) {
 
 
 
-void LayerCombo::makeLayerControl(QString name, bool initialState, int z, QString title) {
-    QString path = user_or_app_path("pictures/map_thumbnails/" + name + ".png");
-    auto settings = getAppSettings();
-    QPixmap thumbnail = QPixmap(path);
+void LayerCombo::makeLayerControl(QString name, bool initialState, int z, QString title, QPixmap thumbnail) {
     if(thumbnail.isNull()) {
-        path = user_or_app_path("pictures/map_thumbnails/default.png");
-        thumbnail = QPixmap(path);
+        thumbnail = QPixmap(user_or_app_path("pictures/map_thumbnails/" + name + ".png"));
+    }
+    if(thumbnail.isNull()) {
+        thumbnail = QPixmap(user_or_app_path("pictures/map_thumbnails/default.png"));
     }
 
     MapLayerControl* layer_control = new MapLayerControl(title.isEmpty() ? name : title, thumbnail, initialState, z);

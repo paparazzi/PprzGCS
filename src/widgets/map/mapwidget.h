@@ -36,6 +36,7 @@ class MapItem;
 class LayerCombo;
 class PanelTabs;
 class PathItem;
+class FlightZones;
 
 enum InteractionState {
     PMIS_FLIGHT_PLAN_EDIT,
@@ -181,6 +182,13 @@ private:
 
     // a dark layer over the imagery (map brightness), below everything drawn on the map
     QGraphicsRectItem* dim_rect = nullptr;
+    // the geographical zones for drones: a layer per source of zone_sources.xml (by layer name)
+    QMap<QString, FlightZones*> flight_zones;
+    void loadFlightZones();
+    void downloadFlightZones(QString name, QUrl url, QString path);
+    /// the layers, top first: the tiles (none: drone zones)
+    QList<QPair<QString, TileProvider*>> layerRows();
+    class QNetworkAccessManager* zones_network = nullptr;
     void setMapDim(int percent);
     /// the aircraft names moved down when they overlap
     void arrangeAircraftLabels();
