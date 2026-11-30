@@ -9,6 +9,7 @@
 #include <QtMath>
 #include <algorithm>
 #include "maputils.h"
+#include "smooth_item.h"
 #include "point2dlatlon.h"
 
 namespace {
@@ -92,17 +93,13 @@ QPolygonF ring(const QJsonArray& coords) {
     return poly;
 }
 
-/// a circle of radius meters around (lat, lon), as a polygon (small circles: flat earth)
-QPolygonF circle(double lat, double lon, double radius) {
-    QPolygonF poly;
-    const int n = 72;
-    for(int i = 0; i <= n; i++) {
-        double a = 2 * M_PI * i / n;
-        double dlat = qRadiansToDegrees(radius * cos(a) / EARTH_RADIUS);
-        double dlon = qRadiansToDegrees(radius * sin(a) / (EARTH_RADIUS * cos(qDegreesToRadians(lat))));
-        poly.append(scenePoint(Point2DLatLon(lat + dlat, lon + dlon), REF_ZOOM, 256));
-    }
-    return poly;
+/// a circle of radius meters around (lat, lon): a circle on the map too (the mercator projection keeps
+/// the shape of small things), of the radius measured to the north
+void addCircle(QPainterPath& path, double lat, double lon, double radius) {
+    QPointF center = scenePoint(Point2DLatLon(lat, lon), REF_ZOOM, 256);
+    QPointF north = scenePoint(Point2DLatLon(lat + qRadiansToDegrees(radius / EARTH_RADIUS), lon), REF_ZOOM, 256);
+    double r = center.y() - north.y();
+    path.addEllipse(center, r, r);
 }
 
 QPainterPath geometryPath(const QJsonObject& geo) {
@@ -126,8 +123,7 @@ QPainterPath geometryPath(const QJsonObject& geo) {
         auto extent = geo["extent"].toObject();
         double radius = extent["radius"].toDouble();
         if(extent["subType"].toString() == "Circle" && radius > 0) {
-            path.addPolygon(circle(coords[1].toDouble(), coords[0].toDouble(), radius));
-            path.closeSubpath();
+            addCircle(path, coords[1].toDouble(), coords[0].toDouble(), radius);
         }
     }
     return path;
@@ -260,7 +256,7 @@ bool FlightZones::load(QString path, QString* error) {
     std::sort(built.begin(), built.end(), [](const Built& a, const Built& b) {return a.area > b.area;});
     int i = 0;
     for(auto& b: built) {
-        auto item = new QGraphicsPathItem(b.path, root);
+        auto item = new SmoothItem<QGraphicsPathItem>(b.path, root);     // (the map is not antialiased)
         item->setAcceptedMouseButtons(Qt::NoButton);
         QColor c = color(b.zone.type);
         QPen pen(c, b.zone.type == PROHIBITED ? 2 : 1.5, b.limited ? Qt::DashLine : Qt::SolidLine);
