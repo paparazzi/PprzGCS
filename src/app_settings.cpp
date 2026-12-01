@@ -516,24 +516,30 @@ SettingsEditor::SettingsEditor(bool standalone, QWidget* parent): QDialog(parent
     l_dev->addWidget(prof_box, row, 1);
     row += 1;
     addHelp("A profile holds the devices of a place (e.g. cyberzoo, field), set up on each computer: its "
-            "microphones, cameras and alert output. A session of the Paparazzi Center chooses one with "
-            "pprzgcs --profile NAME (e.g. --profile cyberzoo); without it, or when this computer has no profile of "
-            "that name, the default one. The Recording tab is the same for all profiles.", w_dev, l_dev, row);
-    {
-        // which one this run uses
+            "microphones, cameras and alert output. The profile shown when saving is the one this run uses. A session "
+            "of the Paparazzi Center chooses one at the start with pprzgcs --profile NAME (e.g. --profile cyberzoo); "
+            "without it, or when this computer has no profile of that name, the default one. The Recording tab is "
+            "the same for all profiles.", w_dev, l_dev, row);
+    // which one this run uses (and the one it will use when saving, when another one is shown)
+    auto run_label = new QLabel(w_dev);
+    run_label->setObjectName("link_secondary");
+    l_dev->addWidget(run_label, row, 1, 1, 2);
+    row += 1;
+    auto showRun = [=]() {
+        auto title = [](QString name) {return name.isEmpty() ? QString("the default profile") : name;};
         QString run;
-        if(requestedProfile().isEmpty()) {
-            run = "This run: the default profile (started without --profile)";
+        if(appConfig()->contains("PROFILE_RUN") || requestedProfile().isEmpty()) {
+            run = "This run: " + title(activeProfile());
         } else if(activeProfile().isEmpty()) {
             run = QString("This run: the default profile (--profile %1 is not on this computer)").arg(requestedProfile());
         } else {
             run = QString("This run: %1 (--profile %1)").arg(activeProfile());
         }
-        auto run_label = new QLabel(run, w_dev);
-        run_label->setObjectName("link_secondary");
-        l_dev->addWidget(run_label, row, 1, 1, 2);
-        row += 1;
-    }
+        if(pstate->current != activeProfile()) {
+            run += QString(". When saving: %1").arg(title(pstate->current));
+        }
+        run_label->setText(run);
+    };
 
     // everything of the profile in one frame: switching the profile switches all of it
     auto group = new QGroupBox(w_dev);
@@ -630,6 +636,7 @@ SettingsEditor::SettingsEditor(bool standalone, QWidget* parent): QDialog(parent
         vol_label->setText(QString("%1 %").arg(e.volume));
         prof_rename->setEnabled(!name.isEmpty());
         prof_delete->setEnabled(!name.isEmpty());
+        showRun();
     };
     auto fillProfiles = [=]() {
         QSignalBlocker block(prof_combo);
@@ -736,6 +743,8 @@ SettingsEditor::SettingsEditor(bool standalone, QWidget* parent): QDialog(parent
             settings.setValue(profileKey("notify/output", it.key()), it->output);
             settings.setValue(profileKey("notify/volume", it.key()), it->volume);
         }
+        // the profile shown: the one of this run from now on (its devices used right away)
+        appConfig()->setValue("PROFILE_RUN", pstate->current);
     });
     live_settings << "profiles/";
     finishTab(l_dev, row);

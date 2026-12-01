@@ -99,7 +99,8 @@ QString requestedProfile() {
 }
 
 QString activeProfile() {
-    auto asked = requestedProfile();
+    // the one chosen in the settings (Devices, saved) during this run, else the one of --profile
+    auto asked = appConfig()->contains("PROFILE_RUN") ? appConfig()->value("PROFILE_RUN").toString() : requestedProfile();
     if(asked.isEmpty()) {
         return QString();
     }
