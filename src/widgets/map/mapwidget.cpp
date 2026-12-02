@@ -986,7 +986,9 @@ void MapWidget::configure(QDomElement ele) {
     PprzDispatcher::get()->bind("INFO_MSG", this, [=,this](QString sender, pprzlink::Message msg) {
         QByteArray ar;
         msg.getField("msg", ar);
-        notifications->message(sender, QString(ar));
+        QString txt(ar);
+        auto level = MapNotifications::messageLevel(&txt);     // "Warning: ..." or "Error: ...": as a warning or alarm
+        notifications->message(sender, txt, level);
     });
     {
         QSettings app_settings(appConfig()->value("SETTINGS_PATH").toString(), QSettings::IniFormat);

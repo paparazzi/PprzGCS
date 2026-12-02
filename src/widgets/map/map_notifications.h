@@ -18,8 +18,12 @@ public:
 
     explicit MapNotifications(QWidget *parent = nullptr);
 
-    /// A message (key: the sender, to merge repeats)
-    void message(QString sender, QString text);
+    /// A message (key: the sender, to merge repeats). A warning or alarm one (see messageLevel)
+    /// stays until it is dismissed; the next ones of that sender and level are counted on its row.
+    void message(QString sender, QString text, Level level = INFO);
+    /// The level of a message of an aircraft by its prefix ("Warning:", "Error:" or "Alarm:",
+    /// any case), and its text without that prefix
+    static Level messageLevel(QString* text);
     /// A warning or alarm that stays until cleared (key: e.g. "bat:5"); level INFO clears it.
     /// Not shown when its kind (the key before ':') is switched off in the settings.
     void setState(QString key, QString sender, QString text, Level level);
