@@ -105,7 +105,8 @@ private:
     bool isRecorded(Camera* c);
     void update(Camera* c);
     void startProcess(Camera* c);
-    void stopProcess(Camera* c);
+    /// asked: already sent its SIGTERM (only waited for)
+    void stopProcess(Camera* c, bool asked = false);
     void readFrames(Camera* c);
     QString sourcePath(const CameraConfig& c);
 

@@ -98,7 +98,7 @@ VideoRecorder::~VideoRecorder() {
         }
     }
     for(auto c: std::as_const(cameras)) {
-        stopProcess(c);
+        stopProcess(c, true);
         delete c;
     }
 }
@@ -374,6 +374,8 @@ void VideoRecorder::startProcess(Camera* c) {
         if(usb && !c->config.name.isEmpty()) {
             args << "-metadata" << "device=" + c->config.name;
         }
+        // written as it comes (else ffmpeg keeps the file in memory until it closes it: lost after a crash)
+        args << "-segment_format_options" << "flush_packets=1";
         args << "-f" << "segment" << "-segment_time" << QString::number(chunk_minutes * 60)
              << "-reset_timestamps" << "1" << "-strftime" << "1"
              << folder + "/%y_%m_%d__%H_%M_%S" + c->file_pattern;
@@ -389,7 +391,11 @@ void VideoRecorder::startProcess(Camera* c) {
     c->last_frame = 0;
 #if defined(Q_OS_LINUX)
     // stops with PprzGCS, also after a crash (no ffmpeg left recording)
+    // A second SIGTERM while it closes its files makes ffmpeg drop them (the file being written: 0 bytes),
+    // so it gets only one: from stopProcess, not also the SIGTERM or SIGINT sent to the process group of
+    // PprzGCS (Ctrl+C in a terminal, timeout, a session stopped as a whole): in its own group
     p->setChildProcessModifier([]() {
+        setpgid(0, 0);
         prctl(PR_SET_PDEATHSIG, SIGTERM);
     });
 #endif
@@ -424,15 +430,17 @@ void VideoRecorder::startProcess(Camera* c) {
     p->start("ffmpeg", args);
 }
 
-void VideoRecorder::stopProcess(Camera* c) {
+void VideoRecorder::stopProcess(Camera* c, bool asked) {
     if(c->process == nullptr) {
         return;
     }
     auto p = c->process;
     c->process = nullptr;
     p->disconnect(this);
-    // ffmpeg closes its files on SIGTERM
-    p->terminate();
+    // ffmpeg closes its files on SIGTERM (once: see startProcess)
+    if(!asked) {
+        p->terminate();
+    }
     if(!p->waitForFinished(2000)) {
         p->kill();
         p->waitForFinished(1000);
