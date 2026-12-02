@@ -12,5 +12,6 @@ Learn everything here!
 
     layout
     widgets
+    recording
     map_tile_sources
     
