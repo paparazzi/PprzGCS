@@ -206,15 +206,19 @@ QList<float> AudioRecorder::peaks(const char* data, qint64 frames, const QAudioF
     return db;
 }
 
+QString AudioRecorder::recorderName() {
+    QString name = getAppSettings().value("audio/name").toString().trimmed();
+    if(name.isEmpty()) {
+        name = QHostInfo::localHostName();
+    }
+    return name.replace(" ", "_");
+}
+
 void AudioRecorder::loadSettings() {
     auto settings = getAppSettings();
     // (never while editing flight plans)
     enabled = settings.value("audio/enabled").toBool() && PprzMain::launch_type != FLIGHTPLAN_EDIT;
-    recorder_name = settings.value("audio/name").toString().trimmed();
-    if(recorder_name.isEmpty()) {
-        recorder_name = QHostInfo::localHostName();
-    }
-    recorder_name.replace(" ", "_");
+    recorder_name = recorderName();
     folder = settings.value("audio/folder").toString();
     if(folder.isEmpty()) {
         folder = defaultFolder();

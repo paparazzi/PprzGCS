@@ -1,11 +1,14 @@
 #include "video_recorder.h"
 #include "dispatcher_ui.h"
 #include "gcs_utils.h"
+#include "audio_recorder.h"
 #include <QProcess>
 #include <QDir>
 #include <QFile>
 #include <QDateTime>
 #include <QRegularExpression>
+#include <QUrl>
+#include <QUrlQuery>
 #include <QDebug>
 #include <QPointer>
 #if defined(Q_OS_LINUX)
@@ -28,6 +31,24 @@ QString logsFolder() {
 
 QString fileLabel(QString label) {
     return label.replace(QRegularExpression("[^A-Za-z0-9+_-]+"), "_");
+}
+
+// a stream URL as written in the files: without its user, password or token
+QString publicSource(const QString& src) {
+    QUrl url(src);
+    if(src.startsWith("/") || !url.isValid()) {
+        return src;
+    }
+    url.setUserInfo(QString());
+    QUrlQuery query(url);
+    static const QRegularExpression secret("pass|pwd|secret|token|key", QRegularExpression::CaseInsensitiveOption);
+    for(auto &item: query.queryItems()) {
+        if(item.first.contains(secret)) {
+            query.removeAllQueryItems(item.first);
+        }
+    }
+    url.setQuery(query);
+    return url.toString();
 }
 }
 
@@ -306,6 +327,7 @@ void VideoRecorder::startProcess(Camera* c) {
         return;
     }
     bool usb = src.startsWith("/dev/");
+    c->started = QDateTime::currentMSecsSinceEpoch();
     QStringList args = {"-hide_banner", "-loglevel", "error", "-nostdin"};
     if(usb) {
         args << "-f" << "v4l2" << "-i" << src;
@@ -329,9 +351,28 @@ void VideoRecorder::startProcess(Camera* c) {
         c->file_pattern = "__video__" + fileLabel(c->config.label) + ".mkv";
         args << "-map" << "0:v:0" << "-an";
         if(usb) {
-            args << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "28" << "-pix_fmt" << "yuv420p" << "-g" << "50";
+            // (sliced threads: a delay of ~0.4 s in the encoder instead of ~1 s, for the start time of the
+            // files, +2% in size)
+            args << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "28" << "-pix_fmt" << "yuv420p" << "-g" << "50"
+                 << "-x264-params" << "sliced-threads=1";
         } else {
             args << "-c:v" << "copy";
+        }
+        // in each file: when it starts, from which camera and recorder (see video_recorder.h)
+        QString recorder = AudioRecorder::recorderName();
+        QString source = publicSource(src);
+        QString run = QString::number(c->started / 1000.0, 'f', 3);
+        args << "-metadata" << "creation_time=now"     // (evaluated for each file)
+             << "-metadata" << "title=" + c->config.label
+             << "-metadata" << "camera=" + c->config.label
+             << "-metadata" << "recorder=" + recorder
+             << "-metadata" << "source=" + source
+             << "-metadata" << "run=" + run
+             << "-metadata" << "software=PprzGCS"
+             << "-metadata" << QString("comment=recorder=%1 camera=%2 source=%3 run=%4")
+                .arg(recorder, fileLabel(c->config.label), source, run);
+        if(usb && !c->config.name.isEmpty()) {
+            args << "-metadata" << "device=" + c->config.name;
         }
         args << "-f" << "segment" << "-segment_time" << QString::number(chunk_minutes * 60)
              << "-reset_timestamps" << "1" << "-strftime" << "1"
@@ -345,7 +386,6 @@ void VideoRecorder::startProcess(Camera* c) {
     c->process = p;
     c->buffer.clear();
     c->error.clear();
-    c->started = QDateTime::currentMSecsSinceEpoch();
     c->last_frame = 0;
 #if defined(Q_OS_LINUX)
     // stops with PprzGCS, also after a crash (no ffmpeg left recording)

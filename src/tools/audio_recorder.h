@@ -43,6 +43,8 @@ public:
     bool isEnabled() {return enabled;}
     bool isRecording() {return recording;}
     QString name() {return recorder_name;}
+    /// the name of this recorder (audio/name, else the computer), also in the metadata of the video files
+    static QString recorderName();
 
     /// by the user (status bar, RECORD_CMD)
     void start();

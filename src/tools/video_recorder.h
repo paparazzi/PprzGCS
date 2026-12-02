@@ -31,6 +31,17 @@ struct CameraDevice {
  * (copied as it comes for a stream), a new file every few minutes, named by its local start time
  * (YY_MM_DD__HH_MM_SS__video__<label>.mkv, readable after a crash); and small JPEG frames for the
  * Video panel. ffmpeg runs while recording, or while a panel shows the camera.
+ *
+ * The tags of each file (ffprobe -show_format):
+ * - creation_time (Matroska DateUTC): UTC, in µs, when ffmpeg opened the file, at its first packet:
+ *   its start. Late by the delay of the H.264 encoder for a USB camera (~20 ms for the first file of
+ *   a run, ~0.4 s for the next ones), by ~0.1 s for a stream. Not file start + duration of the previous
+ *   file: frames are lost when ffmpeg was held up, and the next file starts after them
+ * - RUN: the same for the files of one ffmpeg (the unix time it was started: an id, not a file start)
+ * - TITLE and CAMERA: the camera label; RECORDER: as the audio files (audio/name, else the computer);
+ *   SOURCE: the device or the stream URL (without user, password or token); DEVICE: the name of a USB
+ *   camera (when known); SOFTWARE: PprzGCS; COMMENT: recorder=.. camera=.. source=.. run=.. (with the
+ *   label as in the file name, as for the audio files)
  */
 class VideoRecorder : public QObject
 {
