@@ -1,0 +1,8 @@
+<!-- Profiles (Settings, Devices) every GCS gets: each is added once to the settings of the computer,
+     then edited, renamed or deleted there like the others (a deleted one is not added again). -->
+<profiles>
+	<profile name="cyberzoo">
+		<camera label="Top view" source="rtsp://root:cyberzoo1@192.168.209.102/live1s1.sdp"/>
+		<camera label="ISO view" source="rtsp://root:cyberzoo1@192.168.209.101/live1s1.sdp"/>
+	</profile>
+</profiles>
