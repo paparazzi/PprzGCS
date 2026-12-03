@@ -1,0 +1,313 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recording &mdash; PprzGCS  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js?v=b3ba4146"></script>
+      <script src="../_static/doctools.js?v=888ff710"></script>
+      <script src="../_static/sphinx_highlight.js?v=4825356b"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Map tile sources" href="map_tile_sources.html" />
+    <link rel="prev" title="Widgets" href="widgets.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            PprzGCS
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../developer_guide/index_developer.html">Developer guide</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index_user.html">User guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="layout.html">Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="widgets.html">Widgets</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Recording</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#quick-start">Quick start</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#profiles-the-devices-of-a-place">Profiles: the devices of a place</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#microphones">Microphones</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#cameras">Cameras</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#settings-of-the-recording">Settings of the recording</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#starting-and-stopping">Starting and stopping</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#the-status-bar">The status bar</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#marks">Marks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#the-files">The files</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#with-the-flight-logs">With the flight logs</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#ivy-messages">Ivy messages</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="map_tile_sources.html">Map tile sources</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">PprzGCS</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index_user.html">User guide</a></li>
+      <li class="breadcrumb-item active">Recording</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/user_guide/recording.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="recording">
+<span id="id1"></span><h1>Recording<a class="headerlink" href="#recording" title="Permalink to this heading"></a></h1>
+<p>PprzGCS can record the microphones of the crew (e.g. the pilot and the safety pilot) and cameras (USB cameras
+or network streams, e.g. the cameras of the Cyberzoo) during the flights. The files go next to the flight logs,
+for the transcription, the logbook and reviewing a flight later. A <em>Mark</em> button marks a moment to find back
+in the log, the audio and the video.</p>
+<nav class="contents local" id="contents">
+<ul class="simple">
+<li><p><a class="reference internal" href="#quick-start" id="id2">Quick start</a></p></li>
+<li><p><a class="reference internal" href="#requirements" id="id3">Requirements</a></p></li>
+<li><p><a class="reference internal" href="#profiles-the-devices-of-a-place" id="id4">Profiles: the devices of a place</a></p></li>
+<li><p><a class="reference internal" href="#settings-of-the-recording" id="id5">Settings of the recording</a></p></li>
+<li><p><a class="reference internal" href="#starting-and-stopping" id="id6">Starting and stopping</a></p></li>
+<li><p><a class="reference internal" href="#marks" id="id7">Marks</a></p></li>
+<li><p><a class="reference internal" href="#the-files" id="id8">The files</a></p></li>
+<li><p><a class="reference internal" href="#ivy-messages" id="id9">Ivy messages</a></p></li>
+</ul>
+</nav>
+<section id="quick-start">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Quick start</a><a class="headerlink" href="#quick-start" title="Permalink to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p><em>File &gt; Edit Settings &gt; Devices</em>: add your microphones and cameras (or pick a profile that has them, e.g.
+<code class="docutils literal notranslate"><span class="pre">cyberzoo</span></code>), give each microphone channel and camera a label.</p></li>
+<li><p><em>File &gt; Edit Settings &gt; Recording</em>: check <em>Record the microphones and cameras</em>.</p></li>
+<li><p>Start the recording from the recorder in the status bar (click it, <em>Start</em>) or with the button in the corner of
+the <a class="reference internal" href="widgets.html#widget-video"><span class="std std-ref">Video panel</span></a>. Or let it start by itself: run <code class="docutils literal notranslate"><span class="pre">pprzgcs</span> <span class="pre">--record</span></code> (e.g. in the
+flight session of the Paparazzi Center), then it records while an aircraft is connected.</p></li>
+<li><p>The files are in <code class="docutils literal notranslate"><span class="pre">var/logs/audio</span></code> and <code class="docutils literal notranslate"><span class="pre">var/logs/video</span></code> of your Paparazzi.</p></li>
+</ol>
+</section>
+<section id="requirements">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Requirements</a><a class="headerlink" href="#requirements" title="Permalink to this heading"></a></h2>
+<ul class="simple">
+<li><p>Building: <code class="docutils literal notranslate"><span class="pre">qt6-multimedia-dev</span></code> and <code class="docutils literal notranslate"><span class="pre">libsndfile1-dev</span></code> (<code class="docutils literal notranslate"><span class="pre">./install_deps.sh</span> <span class="pre">build</span></code> installs them). Without
+them PprzGCS is built without the recorder, and the Recording tab says so.</p></li>
+<li><p>Cameras: <code class="docutils literal notranslate"><span class="pre">ffmpeg</span></code> (<code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt</span> <span class="pre">install</span> <span class="pre">ffmpeg</span></code>; recommended by the Debian package). ffmpeg records the camera
+and gives the frames to the Video panel.</p></li>
+<li><p>The Mark button and the Ivy messages of the recorder (<code class="docutils literal notranslate"><span class="pre">LOG_MARK</span></code>, <code class="docutils literal notranslate"><span class="pre">RECORD_STATUS</span></code>, <code class="docutils literal notranslate"><span class="pre">RECORD_CMD</span></code>) need a
+Paparazzi whose <code class="docutils literal notranslate"><span class="pre">messages.xml</span></code> has them; without them the recorder still records, without the Mark button.</p></li>
+</ul>
+</section>
+<section id="profiles-the-devices-of-a-place">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Profiles: the devices of a place</a><a class="headerlink" href="#profiles-the-devices-of-a-place" title="Permalink to this heading"></a></h2>
+<p><em>File &gt; Edit Settings &gt; Devices</em>. A profile holds the devices of a place (e.g. <code class="docutils literal notranslate"><span class="pre">cyberzoo</span></code>, <code class="docutils literal notranslate"><span class="pre">field</span></code>) on this
+computer: its microphones, its cameras and the output of the alert sounds (e.g. an intercom for the whole crew).
+<em>New…</em> starts a profile as a copy of the one shown; <em>Rename…</em> and <em>Delete</em> change it.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pprzgcs</span> <span class="pre">--profile</span> <span class="pre">NAME</span></code> uses that profile for this run, e.g. <code class="docutils literal notranslate"><span class="pre">--profile</span> <span class="pre">cyberzoo</span></code> in the sessions of the
+Paparazzi Center for the Cyberzoo. Without it, or when this computer has no profile of that name, the <em>Default</em>
+profile is used. The line under the profiles says which one this run uses.</p></li>
+<li><p>The profile shown when saving the settings becomes the one of this run, without a restart (its cameras show in
+the Video panel at once).</p></li>
+<li><p>Some profiles come with PprzGCS (<code class="docutils literal notranslate"><span class="pre">data/default_profiles.xml</span></code>), e.g. <code class="docutils literal notranslate"><span class="pre">cyberzoo</span></code> with its <em>Top view</em> and <em>ISO
+view</em> cameras. Each is added once to the settings, then edited, renamed or deleted like the others (a deleted
+one is not added again).</p></li>
+<li><p>The Recording tab (below) is the same for all profiles.</p></li>
+</ul>
+<section id="microphones">
+<h3>Microphones<a class="headerlink" href="#microphones" title="Permalink to this heading"></a></h3>
+<p>Per microphone: the device, a label per channel and a <em>Record</em> checkbox. A receiver with one channel per
+transmitter (e.g. a DJI Mic receiver: one pilot on the left channel, the other on the right) gets a label per
+pilot, e.g. <code class="docutils literal notranslate"><span class="pre">Pilot</span></code> and <code class="docutils literal notranslate"><span class="pre">Safety</span> <span class="pre">pilot</span></code>. The level of each channel is shown live, to test it. A microphone that
+is not plugged in stays in the list (as not connected) and is recorded when it is back.</p>
+</section>
+<section id="cameras">
+<h3>Cameras<a class="headerlink" href="#cameras" title="Permalink to this heading"></a></h3>
+<p>Per camera: a USB camera of this computer or the URL of a stream, a label and a <em>Record</em> checkbox. A USB camera
+is found back by its name when it gets another <code class="docutils literal notranslate"><span class="pre">/dev/video</span></code> device (another USB port). Streams:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">rtsp://user:password&#64;host/path</span></code>: an IP camera (e.g. the Cyberzoo cameras), read over TCP</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">srt://...</span></code>, <code class="docutils literal notranslate"><span class="pre">http://...</span></code>, or anything else ffmpeg reads</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">udp://:5600</span></code> and <code class="docutils literal notranslate"><span class="pre">tcp://127.0.0.1:5601</span></code>: the JPEG frames of a GStreamer pipeline (e.g. from the Paparazzi
+Center), see the <a class="reference internal" href="widgets.html#widget-video"><span class="std std-ref">Video panel</span></a></p></li>
+</ul>
+<p>The cameras of the profile show in the Video panel, a tab each, also when they are not recorded.</p>
+</section>
+</section>
+<section id="settings-of-the-recording">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Settings of the recording</a><a class="headerlink" href="#settings-of-the-recording" title="Permalink to this heading"></a></h2>
+<p><em>File &gt; Edit Settings &gt; Recording</em>, the same for all profiles:</p>
+<ul class="simple">
+<li><p><em>Record the microphones and cameras</em>: the recorder of this GCS; off, it never records (the status bar still shows
+the recorders of other GCSs).</p></li>
+<li><p><em>With –record, record</em>: <em>While an aircraft is connected</em> (default) or <em>From the start, until PprzGCS closes</em>,
+see below.</p></li>
+<li><p><em>Audio format</em>: Opus (speech, about 11 MB per channel and hour) or FLAC (lossless, about 15 times larger).</p></li>
+<li><p><em>New file every (minutes)</em>: for the audio and the video (default 10); a crash or a power loss then loses only
+the last seconds.</p></li>
+<li><p><em>Audio folder</em>, <em>Video folder</em>: empty for <code class="docutils literal notranslate"><span class="pre">var/logs/audio</span></code> and <code class="docutils literal notranslate"><span class="pre">var/logs/video</span></code>.</p></li>
+<li><p><em>Recorder name</em>: empty for the name of the computer. Shown in the status bar of the other GCSs, which can start
+and stop this recorder, and written in the files.</p></li>
+</ul>
+<p><em>File &gt; Edit Settings &gt; General &gt; Mark key</em>: the key of the Mark button (<code class="docutils literal notranslate"><span class="pre">F9</span></code> by default; a function key also
+works while typing in a text field).</p>
+</section>
+<section id="starting-and-stopping">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Starting and stopping</a><a class="headerlink" href="#starting-and-stopping" title="Permalink to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>By hand</strong>: click the recorder in the status bar (<em>Start</em> / <em>Stop</em>), or the button in the corner of the Video
+panel. This works from any GCS on the Ivy bus: the status bar shows the recorders of the other GCSs too.</p></li>
+<li><p><strong>With</strong> <code class="docutils literal notranslate"><span class="pre">pprzgcs</span> <span class="pre">--record</span></code>: the recorder starts by itself, e.g. in the flight sessions of the Paparazzi Center
+(add <code class="docutils literal notranslate"><span class="pre">--record</span></code> to the GCS of the session; not in the simulation sessions).</p>
+<ul>
+<li><p><em>While an aircraft is connected</em> (default): started when the telemetry of an aircraft comes in, stopped when no
+aircraft has sent telemetry for 5 minutes (a short loss of the link does not stop it), or when the server has
+not answered for 30 s (e.g. its session stopped). Stopped by hand: not again until the aircraft are gone.</p></li>
+<li><p><em>From the start</em>: from the start of PprzGCS until it closes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--record</span> <span class="pre">audio</span></code> or <code class="docutils literal notranslate"><span class="pre">--record</span> <span class="pre">video</span></code> record only the microphones or only the cameras, for this run.</p></li>
+</ul>
+</li>
+<li><p>The files are closed when PprzGCS closes, also when the Paparazzi Center stops it (<code class="docutils literal notranslate"><span class="pre">SIGTERM</span></code>) or with Ctrl+C.
+After a crash during a recording, the next PprzGCS starts recording again.</p></li>
+<li><p>Never while editing flight plans (<code class="docutils literal notranslate"><span class="pre">pprzgcs</span> <span class="pre">-f</span></code>).</p></li>
+<li><p>Another program can start and stop the recorders with the Ivy message <code class="docutils literal notranslate"><span class="pre">RECORD_CMD</span></code>.</p></li>
+</ul>
+<section id="the-status-bar">
+<h3>The status bar<a class="headerlink" href="#the-status-bar" title="Permalink to this heading"></a></h3>
+<p>Each recorder on the bus shows in the status bar once it has reported: a red dot and the time since it started
+while recording, the level of each microphone channel, and warnings: a microphone not connected, a channel without
+signal, a camera without video, a recorder that stopped reporting. Click it for the details (the files being
+written), <em>Start</em> / <em>Stop</em>, and the settings.</p>
+</section>
+</section>
+<section id="marks">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Marks</a><a class="headerlink" href="#marks" title="Permalink to this heading"></a></h2>
+<p>The <em>Mark</em> button in the status bar (or its key, <code class="docutils literal notranslate"><span class="pre">F9</span></code> by default) sends a <code class="docutils literal notranslate"><span class="pre">LOG_MARK</span></code>: the time, the name of the
+GCS and the selected aircraft. The server logs it with the flight, and it shows in the Messages, to find this
+moment back in the flight log, the audio, the video and the transcript (e.g. “look at this landing later”).</p>
+</section>
+<section id="the-files">
+<span id="recording-files"></span><h2><a class="toc-backref" href="#id8" role="doc-backlink">The files</a><a class="headerlink" href="#the-files" title="Permalink to this heading"></a></h2>
+<p>A file per microphone and per camera, a new one every few minutes (<em>New file every</em>), named by the local time
+it was started:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">var/logs/audio/YY_MM_DD__HH_MM_SS__audio__&lt;labels&gt;.opus</span></code> (or <code class="docutils literal notranslate"><span class="pre">.flac</span></code>), e.g.
+<code class="docutils literal notranslate"><span class="pre">26_12_02__14_10_56__audio__Pilot+Safety_pilot.opus</span></code>: one channel per label</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">var/logs/video/YY_MM_DD__HH_MM_SS__video__&lt;label&gt;.mkv</span></code>, e.g.
+<code class="docutils literal notranslate"><span class="pre">26_12_02__14_10_56__video__Top_view.mkv</span></code>: Matroska, a USB camera in H.264, a stream as it comes (no
+re-encoding); about 0.5 to 1.5 GB per camera and hour. It plays in VLC and most video players.</p></li>
+</ul>
+<p>The files are written as they come: after a crash or a power loss, the file being written is readable up to that
+moment (without its duration).</p>
+<p>Their metadata (e.g. <code class="docutils literal notranslate"><span class="pre">ffprobe</span> <span class="pre">-show_format</span> <span class="pre">FILE</span></code>) says when they start, and from which device and recorder:</p>
+<dl>
+<dt>Audio</dt><dd><p><code class="docutils literal notranslate"><span class="pre">COMMENT</span></code>: <code class="docutils literal notranslate"><span class="pre">start_unix_time=&lt;UTC</span> <span class="pre">time</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">first</span> <span class="pre">sample,</span> <span class="pre">s&gt;</span> <span class="pre">recorder=&lt;name&gt;</span> <span class="pre">device=&lt;microphone&gt;</span>
+<span class="pre">channels=&lt;label;label&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">DATE</span></code> (the start, ISO 8601 UTC), <code class="docutils literal notranslate"><span class="pre">TITLE</span></code> (the labels), <code class="docutils literal notranslate"><span class="pre">SOFTWARE</span></code> PprzGCS.</p>
+</dd>
+<dt>Video</dt><dd><p><code class="docutils literal notranslate"><span class="pre">creation_time</span></code> (Matroska <em>DateUTC</em>): the UTC start of this file, set as ffmpeg opens it (a few hundred ms
+late for a USB camera because of the encoder, about 0.1 s for a stream). <code class="docutils literal notranslate"><span class="pre">TITLE</span></code> and <code class="docutils literal notranslate"><span class="pre">CAMERA</span></code>: the label;
+<code class="docutils literal notranslate"><span class="pre">RECORDER</span></code>; <code class="docutils literal notranslate"><span class="pre">SOURCE</span></code>: the device or the stream URL, without user, password or token; <code class="docutils literal notranslate"><span class="pre">DEVICE</span></code>: the name
+of a USB camera; <code class="docutils literal notranslate"><span class="pre">RUN</span></code>: the same for the files of one recording (an id, not a time); <code class="docutils literal notranslate"><span class="pre">SOFTWARE</span></code> PprzGCS; and
+a <code class="docutils literal notranslate"><span class="pre">COMMENT</span></code> <code class="docutils literal notranslate"><span class="pre">recorder=...</span> <span class="pre">camera=...</span> <span class="pre">source=...</span> <span class="pre">run=...</span></code>.</p>
+<p>Take the start of each file from its own <code class="docutils literal notranslate"><span class="pre">creation_time</span></code>, not from the previous file and its duration: when
+ffmpeg is held up, frames are lost between two files.</p>
+</dd>
+</dl>
+<section id="with-the-flight-logs">
+<h3>With the flight logs<a class="headerlink" href="#with-the-flight-logs" title="Permalink to this heading"></a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">.log</span></code> of the server has the UNIX time it started (<code class="docutils literal notranslate"><span class="pre">&lt;configuration</span> <span class="pre">time_of_day=&quot;...&quot;&gt;</span></code>), each line of the
+<code class="docutils literal notranslate"><span class="pre">.data</span></code> the seconds since then. So a moment at <code class="docutils literal notranslate"><span class="pre">t</span></code> s in a video file is at
+<code class="docutils literal notranslate"><span class="pre">creation_time</span> <span class="pre">+</span> <span class="pre">t</span> <span class="pre">-</span> <span class="pre">time_of_day</span></code> in the <code class="docutils literal notranslate"><span class="pre">.data</span></code> (and similarly for the audio with <code class="docutils literal notranslate"><span class="pre">start_unix_time</span></code>). With
+the server and the recorder on the same computer they line up to a few tenths of a second; the camera itself adds
+its latency (often 0.2 to 1 s for an IP camera: the image is older than its time), the link adds that of the
+telemetry. On different computers, their clocks must be synchronized (NTP).</p>
+</section>
+</section>
+<section id="ivy-messages">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Ivy messages</a><a class="headerlink" href="#ivy-messages" title="Permalink to this heading"></a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">RECORD_STATUS</span></code> (about once per second, by each recorder)</dt><dd><p><code class="docutils literal notranslate"><span class="pre">recorder</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code> (IDLE, RECORDING, ERROR), <code class="docutils literal notranslate"><span class="pre">unix_time</span></code> (start of the recording), <code class="docutils literal notranslate"><span class="pre">labels</span></code> and
+<code class="docutils literal notranslate"><span class="pre">levels</span></code> (dBFS) of the microphone channels, <code class="docutils literal notranslate"><span class="pre">cameras</span></code> recorded, <code class="docutils literal notranslate"><span class="pre">files</span></code> being written (relative to
+<code class="docutils literal notranslate"><span class="pre">var/logs</span></code>), <code class="docutils literal notranslate"><span class="pre">info</span></code> (errors and warnings).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">RECORD_CMD</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">recorder</span></code> (empty: all) and <code class="docutils literal notranslate"><span class="pre">command</span></code> (STOP, START).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">LOG_MARK</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">unix_time</span></code>, <code class="docutils literal notranslate"><span class="pre">source</span></code> (the GCS), <code class="docutils literal notranslate"><span class="pre">ac_id</span></code> (the selected aircraft), <code class="docutils literal notranslate"><span class="pre">text</span></code>.</p>
+</dd>
+</dl>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="widgets.html" class="btn btn-neutral float-left" title="Widgets" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="map_tile_sources.html" class="btn btn-neutral float-right" title="Map tile sources" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021, Fabien Bonneval.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

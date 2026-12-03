@@ -244,3 +244,29 @@ comes from ``ATTITUDE`` or ``ROTORCRAFT_FP``.
 By default the view is from behind the aircraft. Drag to turn the view around. Right click: the model (quadrotor,
 fixedwing, or tail-sitter: nose up in a hover, saved per aircraft), *Show the setpoint* (off: only the estimate, without
 the outline and the error; saved per aircraft) and the view from behind.
+
+.. _widget_video:
+
+Video
+-----
+
+name: ``video``
+
+Live video of the cameras and streams of the profile (*File > Edit Settings > Devices*, see :ref:`Recording
+<recording>`), a tab per camera (the chosen one is kept). Each tab has a *Record* checkbox (record this camera with
+the microphones) and a red dot while it is recorded; the button in the corner starts and stops the recording, as
+the status bar does. Right click: *Cameras and streams...* opens the settings.
+
+Without cameras in the profile it shows the source of the layout: the JPEG frames of a GStreamer pipeline (e.g.
+started from the Paparazzi Center; the GCS does no video processing):
+
++ ``udp://:5600`` (default): one JPEG per datagram (frames below 64 kB), e.g. ``... ! jpegenc ! udpsink host=127.0.0.1 port=5600``
++ ``tcp://127.0.0.1:5601``: a stream of JPEG frames of any size, the panel connects (and reconnects) to the
+  pipeline, e.g. ``... ! jpegenc ! tcpserversink port=5601``
+
+.. code-block:: xml
+
+   <widget name="video"><configure source="udp://:5600" width="320"/></widget>
+
+The width (pixels) is the size it asks for at the start, the height follows the aspect ratio of the video; drag the
+corner of the panel to change its size.

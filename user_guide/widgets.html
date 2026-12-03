@@ -19,7 +19,7 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Map tile sources" href="map_tile_sources.html" />
+    <link rel="next" title="Recording" href="recording.html" />
     <link rel="prev" title="Layout" href="layout.html" /> 
 </head>
 
@@ -57,8 +57,10 @@
 <li class="toctree-l3"><a class="reference internal" href="#plotter">Plotter</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#energy">Energy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#attitude-3d">Attitude 3D</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#video">Video</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="recording.html">Recording</a></li>
 <li class="toctree-l2"><a class="reference internal" href="map_tile_sources.html">Map tile sources</a></li>
 </ul>
 </li>
@@ -279,6 +281,25 @@ comes from <code class="docutils literal notranslate"><span class="pre">ATTITUDE
 fixedwing, or tail-sitter: nose up in a hover, saved per aircraft), <em>Show the setpoint</em> (off: only the estimate, without
 the outline and the error; saved per aircraft) and the view from behind.</p>
 </section>
+<section id="video">
+<span id="widget-video"></span><h2>Video<a class="headerlink" href="#video" title="Permalink to this heading"></a></h2>
+<p>name: <code class="docutils literal notranslate"><span class="pre">video</span></code></p>
+<p>Live video of the cameras and streams of the profile (<em>File &gt; Edit Settings &gt; Devices</em>, see <a class="reference internal" href="recording.html#recording"><span class="std std-ref">Recording</span></a>), a tab per camera (the chosen one is kept). Each tab has a <em>Record</em> checkbox (record this camera with
+the microphones) and a red dot while it is recorded; the button in the corner starts and stops the recording, as
+the status bar does. Right click: <em>Cameras and streams…</em> opens the settings.</p>
+<p>Without cameras in the profile it shows the source of the layout: the JPEG frames of a GStreamer pipeline (e.g.
+started from the Paparazzi Center; the GCS does no video processing):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">udp://:5600</span></code> (default): one JPEG per datagram (frames below 64 kB), e.g. <code class="docutils literal notranslate"><span class="pre">...</span> <span class="pre">!</span> <span class="pre">jpegenc</span> <span class="pre">!</span> <span class="pre">udpsink</span> <span class="pre">host=127.0.0.1</span> <span class="pre">port=5600</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tcp://127.0.0.1:5601</span></code>: a stream of JPEG frames of any size, the panel connects (and reconnects) to the
+pipeline, e.g. <code class="docutils literal notranslate"><span class="pre">...</span> <span class="pre">!</span> <span class="pre">jpegenc</span> <span class="pre">!</span> <span class="pre">tcpserversink</span> <span class="pre">port=5601</span></code></p></li>
+</ul>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;video&quot;</span><span class="nt">&gt;&lt;configure</span><span class="w"> </span><span class="na">source=</span><span class="s">&quot;udp://:5600&quot;</span><span class="w"> </span><span class="na">width=</span><span class="s">&quot;320&quot;</span><span class="nt">/&gt;&lt;/widget&gt;</span>
+</pre></div>
+</div>
+<p>The width (pixels) is the size it asks for at the start, the height follows the aspect ratio of the video; drag the
+corner of the panel to change its size.</p>
+</section>
 </section>
 
 
@@ -286,7 +307,7 @@ the outline and the error; saved per aircraft) and the view from behind.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="layout.html" class="btn btn-neutral float-left" title="Layout" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="map_tile_sources.html" class="btn btn-neutral float-right" title="Map tile sources" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="recording.html" class="btn btn-neutral float-right" title="Recording" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
