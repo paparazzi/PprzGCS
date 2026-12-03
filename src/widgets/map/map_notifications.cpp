@@ -72,7 +72,7 @@ QList<MapNotifications::Kind> MapNotifications::kinds() {
         {"home", "Flight", "Too far from HOME", "Beyond the max distance of the flight plan", {"Warning"}, true},
         {"height", "Flight", "Below safety height", "While flying; also shows when landing", {"Warning"}, false},
         {"wp", "Flight", "Waypoint not confirmed", "A move not confirmed after 5 s", {"Warning"}, true},
-        {"messages", "Other", "Messages", "From the aircraft and the server", {"Info"}, true},
+        {"messages", "Other", "Messages", "From the aircraft and the server; those starting with \"Warning:\" or \"Error:\" as warnings or alarms", {"Info", "Warning", "Alarm"}, true},
     };
 }
 
@@ -85,8 +85,51 @@ bool MapNotifications::enabled(QString kind) {
     return true;
 }
 
-void MapNotifications::message(QString sender, QString text) {
+MapNotifications::Level MapNotifications::messageLevel(QString* text) {
+    static const QRegularExpression prefix("^\\s*(warning|error|alarm)\\s*:\\s*", QRegularExpression::CaseInsensitiveOption);
+    auto m = prefix.match(*text);
+    if(!m.hasMatch()) {
+        return INFO;
+    }
+    Level level = m.captured(1).toLower() == "warning" ? WARNING : ALARM;
+    QString rest = text->mid(m.capturedEnd());
+    if(rest.isEmpty()) {
+        return INFO;    // only the prefix: as it is
+    }
+    *text = rest.left(1).toUpper() + rest.mid(1);   // as the other alerts read: the row shows the level
+    return level;
+}
+
+void MapNotifications::message(QString sender, QString text, Level level) {
     if(!enabled("messages")) {
+        return;
+    }
+    if(level != INFO) {
+        // a warning or alarm of an aircraft: stays until dismissed; the next ones of that sender and
+        // level update its row (newest text, counted), all of them are in the chat
+        QString key = "msg:" + sender + ":" + QString::number(level);
+        for(auto &it: items) {
+            if(it.key == key) {
+                it.text = text;
+                it.count += 1;
+                it.time = QTime::currentTime();
+                rebuild();
+                return;
+            }
+        }
+        Item it;
+        it.key = key;
+        it.sender = sender;
+        it.text = text;
+        it.level = level;
+        it.time = QTime::currentTime();
+        items.append(it);
+        rebuild();
+        // heard like the other alerts (the chat has the message itself)
+        playSound(level == ALARM);
+        if(level == ALARM && !alarm_timer->isActive()) {
+            alarm_timer->start();
+        }
         return;
     }
     auto now = QDateTime::currentDateTime();
@@ -269,13 +312,19 @@ QWidget* MapNotifications::makeRow(const Item& item) {
         auto close = new QToolButton(row);
         close->setObjectName("notification_close");
         close->setText(QString::fromUtf8("\xE2\x9C\x95"));
-        close->setToolTip("Dismiss (comes back when it gets worse)");
+        close->setToolTip(item.key.startsWith("msg:") ? "Dismiss (comes back when it is sent again)"
+                                                      : "Dismiss (comes back when it gets worse)");
         QString key = item.key;
         connect(close, &QToolButton::clicked, this, [=,this]() {
-            for(auto &it: items) {
+            for(int i=items.size()-1; i>=0; i--) {
+                auto &it = items[i];
                 if(it.key == key) {
-                    it.dismissed = true;
-                    it.dismissed_level = it.level;
+                    if(key.startsWith("msg:")) {
+                        items.removeAt(i);      // a message: gone (it shows again when it is sent again)
+                    } else {
+                        it.dismissed = true;
+                        it.dismissed_level = it.level;
+                    }
                 }
             }
             rebuild();

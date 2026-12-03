@@ -1,4 +1,5 @@
 #include "chat.h"
+#include "map_notifications.h"
 #include <QTimer>
 #include "ui_chat.h"
 #include "pprz_dispatcher.h"
@@ -118,6 +119,11 @@ Chat::Chat(QWidget *parent) :
         QByteArray ar;
         msg.getField("msg", ar);
         auto txt = QString(ar);
+        // "Warning: ..." or "Error: ...": as the alerts of the map
+        auto level = MapNotifications::messageLevel(&txt);
+        if(level != MapNotifications::INFO) {
+            txt = QString(level == MapNotifications::ALARM ? "[Alarm] " : "[Warning] ") + txt;
+        }
         addMessage(txt, sender);
     });
 
