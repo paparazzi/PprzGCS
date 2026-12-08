@@ -1,6 +1,7 @@
 # Changelog
 
 ## NEXT
++ Several screens: drop a panel (tab or rail button) outside the GCS, or right click it: *Open in a new window*, e.g. for another screen; more panels can be dropped in it and it can be split. The windows and the main window open again on their screen, at their place and size, per layout file (on the main screen if that screen is gone; on Wayland only under XWayland). Closing a window puts its panels back
 + ATC panel: the bearing and distance can be from any waypoint (click FROM to choose, per aircraft); by default ARP, else HOME
 + ATC panel: the QFE altitude replaced by the GPS height above MSL (hmsl of GPS_INT, GPS_LLA, GPS); a QFE can still be shown by setting the ground pressure as QNH
 + ATC panel: distances in NM (2 decimals) or in m (km from 1000 m), chosen with chips like the altitude reference; a narrow START/RESET TIMER button on two lines, with the time and the distance under each other

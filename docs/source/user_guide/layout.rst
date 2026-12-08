@@ -67,6 +67,21 @@ The tabs, and the buttons on the left of the map, can be dragged: to another gro
 group), to the bottom of the map, or to the map rail. The arrangement is restored at the next start;
 *File > Reset panels* goes back to the layout file.
 
+Several screens
+---------------
+
+Drop a tab or a rail button outside the GCS (or right click it: *Open in a new window*) and the panel gets a window
+of its own, e.g. for the video or the PFD on another screen. More panels can be dropped in that window, and it can be
+split like the other groups of tabs. Closing it (or *Back to the main window* on its tab) puts its panels back where
+the layout file has them.
+
+The windows, and the main window, open again on the same screen, at the same place and size (or maximized) at the
+next start, per layout file. When that screen is not connected, they open on the main screen.
+
+.. note::
+    On Wayland the windows cannot place themselves: the compositor chooses where they open. To have them back on
+    their screen, start the GCS under XWayland: ``QT_QPA_PLATFORM=xcb pprzgcs``.
+
 
 Containers
 ----------

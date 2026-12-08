@@ -7,6 +7,52 @@
 #include <QJsonArray>
 #include <algorithm>
 
+////////////////////////////////// Window placement //////////////////////////////////
+
+QJsonObject windowPlacement(QWidget* w) {
+    bool max = w->isMaximized(), full = w->isFullScreen();
+    QRect g = (max || full) ? w->normalGeometry() : w->geometry();
+    auto screen = w->screen();
+    QPoint offset = screen ? g.topLeft() - screen->geometry().topLeft() : g.topLeft();
+    return QJsonObject{{"screen", screen ? screen->name() : QString()},
+                       {"x", offset.x()}, {"y", offset.y()}, {"w", g.width()}, {"h", g.height()},
+                       {"max", max}, {"full", full}};
+}
+
+void restoreWindowPlacement(QWidget* w, const QJsonObject& o) {
+    if(o.isEmpty()) {
+        return;
+    }
+    QScreen* screen = nullptr;
+    for(auto s: QGuiApplication::screens()) {
+        if(s->name() == o["screen"].toString()) {
+            screen = s;
+        }
+    }
+    bool same_screen = screen != nullptr;
+    if(!same_screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+    if(screen == nullptr) {
+        return;
+    }
+    QRect avail = screen->availableGeometry();
+    QSize size(qBound(200, o["w"].toInt(800), avail.width()), qBound(150, o["h"].toInt(600), avail.height()));
+    QPoint pos = screen->geometry().topLeft() + QPoint(o["x"].toInt(), o["y"].toInt());
+    if(!same_screen) {
+        pos = avail.center() - QPoint(size.width() / 2, size.height() / 2);
+    }
+    // all of it on the screen
+    pos.setX(qBound(avail.left(), pos.x(), avail.right() + 1 - size.width()));
+    pos.setY(qBound(avail.top(), pos.y(), avail.bottom() + 1 - size.height()));
+    w->setGeometry(QRect(pos, size));
+    if(o["full"].toBool()) {
+        w->setWindowState(Qt::WindowFullScreen);
+    } else if(o["max"].toBool()) {
+        w->setWindowState(Qt::WindowMaximized);
+    }
+}
+
 ////////////////////////////////// PanelManager //////////////////////////////////
 
 PanelManager* PanelManager::get() {
@@ -18,7 +64,13 @@ PanelManager* PanelManager::get() {
     return instance;
 }
 
-PanelManager::PanelManager(QObject* parent) : QObject(parent) {}
+PanelManager::PanelManager(QObject* parent) : QObject(parent) {
+    // the windows moved or resized: saved once they stop
+    save_timer = new QTimer(this);
+    save_timer->setSingleShot(true);
+    save_timer->setInterval(500);
+    connect(save_timer, &QTimer::timeout, this, &PanelManager::save);
+}
 
 QString PanelManager::idFromMime(const QMimeData* mime) {
     if(mime == nullptr || !mime->hasFormat(MIME)) {
@@ -36,6 +88,7 @@ void PanelManager::registerPanel(QString id, QWidget* w, QString title, QString 
     p.location = tabs ? tabs->id() : "rail";
     p.initial_location = p.location;
     p.initial_index = tabs ? tabs->indexOf(w) : 0;
+    p.order = panels.size();
     panels[id] = p;
 }
 
@@ -196,14 +249,37 @@ void PanelManager::cleanupEmptySplits() {
     }
     splits.removeAll(nullptr);
     tab_groups.removeAll(nullptr);
+    // a window without panels goes, the others show the titles of their panels
+    for(auto &w: QList<QPointer<PanelWindow>>(windows)) {
+        if(!w) {
+            continue;
+        }
+        QStringList titles;
+        for(auto &t: tab_groups) {
+            if(t && t->window() == w) {
+                for(int i=0; i<t->count(); i++) {
+                    titles.append(t->tabText(i));
+                }
+            }
+        }
+        if(titles.isEmpty()) {
+            windows.removeAll(w);
+            tab_groups.removeAll(w->tabs());
+            w->deleteLater();
+        } else {
+            w->setWindowTitle(titles.join(", ") + " - PprzGCS");
+        }
+    }
+    windows.removeAll(nullptr);
     save();
     emit panelsMoved();
 }
 
 void PanelManager::save() {
-    if(restoring) {
+    if(restoring || shutting_down) {
         return;
     }
+    save_timer->stop();
     QJsonArray js_splits;
     for(auto &t: splits) {
         if(t && t->count() > 0) {
@@ -229,7 +305,13 @@ void PanelManager::save() {
 
         js_panels[it.key()] = o;
     }
-    QJsonObject root{{"version", 2}, {"splits", js_splits}, {"panels", js_panels}};
+    QJsonArray js_windows;
+    for(auto &w: windows) {
+        if(w) {
+            js_windows.append(QJsonObject{{"id", w->id()}, {"place", windowPlacement(w)}});
+        }
+    }
+    QJsonObject root{{"version", 2}, {"windows", js_windows}, {"splits", js_splits}, {"panels", js_panels}};
     QSettings settings(appConfig()->value("SETTINGS_PATH").toString(), QSettings::IniFormat);
     settings.setValue("panels/" + layout_name, QString(QJsonDocument(root).toJson(QJsonDocument::Compact)));
 }
@@ -243,6 +325,21 @@ void PanelManager::restore() {
     }
     auto root = QJsonDocument::fromJson(txt.toUtf8()).object();
     restoring = true;
+    for(auto v: root["windows"].toArray()) {
+        auto o = v.toObject();
+        if(!o["id"].toString().isEmpty() && !tabsById(o["id"].toString())) {
+            auto w = createWindow(o["id"].toString());
+            restoreWindowPlacement(w, o["place"].toObject());
+            // once the main window is shown (at start, the event loop runs after it), and before
+            // its splits take their sizes
+            QPointer<PanelWindow> pw = w;
+            QTimer::singleShot(0, this, [pw]() {
+                if(pw) {
+                    pw->show();
+                }
+            });
+        }
+    }
     for(auto v: root["splits"].toArray()) {
         auto o = v.toObject();
         auto above = tabsById(o["after"].toString());
@@ -395,8 +492,12 @@ void PanelManager::startDrag(QString id, QWidget* source, QPixmap pixmap) {
     drop_hint->setStyleSheet("#panel_drop_hint {background: rgba(29, 95, 201, 50); border: 2px solid #1d5fc9; border-radius: 6px;}");
     drop_hint->hide();
 
-    bool accepted_drops = window->acceptDrops();
-    window->setAcceptDrops(true);
+    // a panel can go to any of the windows
+    QList<QPair<QPointer<QWidget>, bool>> accepted_drops;
+    for(auto w: topWindows()) {
+        accepted_drops.append({w, w->acceptDrops()});
+        w->setAcceptDrops(true);
+    }
     qApp->installEventFilter(this);
 
     auto drag = new QDrag(source);
@@ -406,10 +507,19 @@ void PanelManager::startDrag(QString id, QWidget* source, QPixmap pixmap) {
     if(!pixmap.isNull()) {
         drag->setPixmap(pixmap.scaledToWidth(qMin(pixmap.width(), 160), Qt::SmoothTransformation));
     }
-    drag->exec(Qt::MoveAction);
+    auto action = drag->exec(Qt::MoveAction);
+    QPoint drop_pos = QCursor::pos();
 
     qApp->removeEventFilter(this);
-    window->setAcceptDrops(accepted_drops);
+    for(auto &a: accepted_drops) {
+        if(a.first) {
+            a.first->setAcceptDrops(a.second);
+        }
+    }
+    // dropped out of the GCS: a window of its own there (the window, if it is its only panel)
+    if(action == Qt::IgnoreAction && QApplication::widgetAt(drop_pos) == nullptr) {
+        QTimer::singleShot(0, this, [=,this]() {moveToNewWindow(id, drop_pos);});
+    }
     if(drop_hint) {
         drop_hint->deleteLater();
     }
@@ -474,6 +584,9 @@ bool PanelManager::eventFilter(QObject* obj, QEvent* event) {
         return true;
     }
     if(drop_hint) {
+        if(drop_hint->parentWidget() != receiver->window()) {
+            drop_hint->setParent(receiver->window());
+        }
         auto window = drop_hint->parentWidget();
         drop_hint->setGeometry(QRect(window->mapFromGlobal(t.rect.topLeft()), t.rect.size()));
         drop_hint->raise();
@@ -545,6 +658,24 @@ void PanelTabBar::mouseMoveEvent(QMouseEvent* e) {
     QTabBar::mouseMoveEvent(e);
 }
 
+void PanelTabBar::contextMenuEvent(QContextMenuEvent* e) {
+    QString id = tabs->panelAt(tabAt(e->pos()));
+    if(id.isEmpty()) {
+        QTabBar::contextMenuEvent(e);
+        return;
+    }
+    auto pm = PanelManager::get();
+    QMenu menu;
+    QPoint pos = e->globalPos();
+    if(pm->inWindow(id)) {
+        menu.addAction("Back to the main window", pm, [=]() {pm->moveHome(id);});
+    }
+    if(!pm->inWindow(id) || tabs->count() > 1) {
+        menu.addAction("Open in a new window", pm, [=]() {pm->moveToNewWindow(id, pos);});
+    }
+    menu.exec(pos);
+}
+
 void PanelManager::showPanel(QString id) {
     if(!contains(id)) {
         return;
@@ -557,4 +688,182 @@ void PanelManager::showPanel(QString id) {
     } else if(auto tabs = tabsById(p.location)) {
         tabs->setCurrentWidget(p.widget);
     }
+}
+
+////////////////////////////////// Panel windows //////////////////////////////////
+
+QList<QWidget*> PanelManager::topWindows() {
+    QList<QWidget*> list;
+    if(_map) {
+        list.append(_map->window());
+    }
+    for(auto &t: tab_groups) {
+        if(t && !list.contains(t->window())) {
+            list.append(t->window());
+        }
+    }
+    return list;
+}
+
+PanelWindow* PanelManager::createWindow(QString id) {
+    if(id.isEmpty()) {
+        int n = 0;
+        do {
+            id = QString("window_%1").arg(++n);
+        } while(tabsById(id));
+    }
+    auto w = new PanelWindow(id);
+    windows.append(w);
+    registerTabs(w->tabs());
+    connect(w, &PanelWindow::placementChanged, this, &PanelManager::saveLater);
+    connect(w, &PanelWindow::closeRequested, this, &PanelManager::closeWindow);
+    return w;
+}
+
+PanelWindow* PanelManager::windowOf(QString id) {
+    if(!contains(id)) {
+        return nullptr;
+    }
+    for(auto &w: windows) {
+        if(w && panels[id].widget->window() == w) {
+            return w;
+        }
+    }
+    return nullptr;
+}
+
+bool PanelManager::inWindow(QString id) {
+    return windowOf(id) != nullptr;
+}
+
+void PanelManager::moveToNewWindow(QString id, QPoint global_pos) {
+    if(!contains(id)) {
+        return;
+    }
+    auto &p = panels[id];
+    auto old = windowOf(id);
+    if(old && old->tabs()->count() == 1 && old->tabs()->indexOf(p.widget) == 0) {
+        // its only panel: the window goes there
+        old->move(global_pos - QPoint(20, 10));
+        old->raise();
+        return;
+    }
+    QSize size = p.widget->isVisible() ? p.widget->size() : p.widget->sizeHint();
+    if(p.location == "rail" && p.rail_size.isValid()) {
+        size = p.rail_size;
+    }
+    size = size.expandedTo(QSize(360, 280));
+    auto w = createWindow();
+    // the window is on the screen of the drop (with its title bar there)
+    auto screen = QGuiApplication::screenAt(global_pos);
+    QRect avail = screen ? screen->availableGeometry() : QRect(global_pos, size);
+    size = size.boundedTo(avail.size());
+    QPoint pos = global_pos - QPoint(20, 10);
+    pos.setX(qBound(avail.left(), pos.x(), avail.right() + 1 - size.width()));
+    pos.setY(qBound(avail.top(), pos.y(), avail.bottom() + 1 - size.height()));
+    w->setGeometry(QRect(pos, size));
+    moveToTabs(id, w->tabs());
+    w->show();
+    w->raise();
+    w->activateWindow();
+}
+
+void PanelManager::moveHome(QString id) {
+    if(!contains(id)) {
+        return;
+    }
+    auto &p = panels[id];
+    if(p.initial_location == "rail") {
+        // among the panels on the rail, in the order of the layout file
+        int index = 0;
+        for(auto &other: panels) {
+            if(other.widget && other.location == "rail" && other.order < p.order) {
+                index++;
+            }
+        }
+        moveToRail(id, index);
+    } else if(auto tabs = tabsById(p.initial_location)) {
+        moveToTabs(id, tabs, p.initial_index);
+    }
+}
+
+/// The panels of a closed window go back where the layout file has them.
+void PanelManager::closeWindow(PanelWindow* w) {
+    QList<QString> ids;
+    for(auto it = panels.begin(); it != panels.end(); ++it) {
+        if(it->widget && it->widget->window() == w) {
+            ids.append(it.key());
+        }
+    }
+    std::sort(ids.begin(), ids.end(), [this](const QString& a, const QString& b) {
+        return panels[a].initial_index < panels[b].initial_index;
+    });
+    for(auto &id: ids) {
+        moveHome(id);
+    }
+    // a panel without a place in the main window stays (cannot happen with a layout file)
+    cleanupEmptySplits();
+}
+
+void PanelManager::saveLater() {
+    if(!restoring && !shutting_down) {
+        save_timer->start();
+    }
+}
+
+void PanelManager::deleteWindows() {
+    shutting_down = true;
+    save_timer->stop();
+    for(auto &w: windows) {
+        delete w;
+    }
+    windows.clear();
+    splits.removeAll(nullptr);
+    tab_groups.removeAll(nullptr);
+}
+
+PanelWindow::PanelWindow(QString id) : QWidget(nullptr, Qt::Window), _id(id) {
+    setAttribute(Qt::WA_QuitOnClose, false);    // the GCS quits with its main window
+    setWindowIcon(QIcon(":/pictures/icon.svg"));
+    auto lay = new QVBoxLayout(this);
+    lay->setContentsMargins(0, 0, 0, 0);
+    // in a splitter: it can be split like the tab groups of the main window
+    auto splitter = new QSplitter(Qt::Vertical, this);
+    splitter->setChildrenCollapsible(false);
+    lay->addWidget(splitter);
+    _tabs = new PanelTabs(id, splitter);
+    splitter->addWidget(_tabs);
+}
+
+void PanelWindow::moveEvent(QMoveEvent* e) {
+    QWidget::moveEvent(e);
+    if(isVisible()) {
+        emit placementChanged();
+    }
+}
+
+void PanelWindow::resizeEvent(QResizeEvent* e) {
+    QWidget::resizeEvent(e);
+    if(isVisible()) {
+        emit placementChanged();
+    }
+}
+
+void PanelWindow::changeEvent(QEvent* e) {
+    QWidget::changeEvent(e);
+    if(e->type() == QEvent::WindowStateChange) {
+        emit placementChanged();
+    }
+}
+
+void PanelWindow::closeEvent(QCloseEvent* e) {
+    if(!e->spontaneous()) {
+        // the GCS quits (Qt closes all its windows first, and would not quit if one refused):
+        // the panels stay here, to open in this window again at the next start
+        e->accept();
+        return;
+    }
+    // closed by the user: the PanelManager takes the panels back and deletes the window
+    e->ignore();
+    emit closeRequested(this);
 }

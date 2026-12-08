@@ -236,6 +236,7 @@ PprzMain* configure(QString filename) {
 
     auto window = pprzApp()->mainWindow();
     window->setupUi(width, height, widget);
+    window->restorePlacement(QFileInfo(filename).completeBaseName());
 
     // the panels where the user put them last time, per layout file
     PanelManager::get()->setLayoutName(QFileInfo(filename).completeBaseName());

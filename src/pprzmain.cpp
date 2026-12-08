@@ -9,6 +9,7 @@
 #include "gcs_utils.h"
 #include <QColorDialog>
 #include "panels.h"
+#include <QJsonDocument>
 #include "audio_recorder_status.h"
 
 #include "speaker.h"
@@ -18,7 +19,46 @@ LaunchTypes PprzMain::launch_type = DEFAULT;
 PprzMain::PprzMain(QWidget *parent) :
     QMainWindow(parent)
 {
+    placement_timer = new QTimer(this);
+    placement_timer->setSingleShot(true);
+    placement_timer->setInterval(500);
+    connect(placement_timer, &QTimer::timeout, this, &PprzMain::savePlacement);
+}
 
+PprzMain::~PprzMain() {
+    if(placement_timer->isActive()) {
+        savePlacement();
+    }
+    // the windows of panels (on other screens) go with the main window
+    PanelManager::get()->deleteWindows();
+}
+
+void PprzMain::restorePlacement(QString layout_name) {
+    placement_key = "window_placement/" + layout_name;
+    auto txt = getAppSettings().value(placement_key).toString();
+    restoreWindowPlacement(this, QJsonDocument::fromJson(txt.toUtf8()).object());
+}
+
+void PprzMain::savePlacement() {
+    if(placement_key.isEmpty() || !isVisible() || isMinimized()) {
+        return;
+    }
+    auto settings = getAppSettings();
+    settings.setValue(placement_key, QString(QJsonDocument(windowPlacement(this)).toJson(QJsonDocument::Compact)));
+}
+
+void PprzMain::moveEvent(QMoveEvent* event) {
+    QMainWindow::moveEvent(event);
+    if(isVisible()) {
+        placement_timer->start();
+    }
+}
+
+void PprzMain::resizeEvent(QResizeEvent* event) {
+    QMainWindow::resizeEvent(event);
+    if(isVisible()) {
+        placement_timer->start();
+    }
 }
 
 void PprzMain::setupUi(int width, int height, QWidget* centralWidget) {
@@ -389,6 +429,9 @@ bool PprzMain::eventFilter(QObject* obj, QEvent* event) {
 
 void PprzMain::changeEvent(QEvent* event) {
     QMainWindow::changeEvent(event);
+    if(event->type() == QEvent::WindowStateChange && isVisible()) {
+        placement_timer->start();
+    }
     if(event->type() == QEvent::WindowStateChange && max_button != nullptr) {
         max_button->setText(isMaximized() ? QString::fromUtf8("\u2752") : QString::fromUtf8("\u25A1"));
         max_button->setToolTip(isMaximized() ? "Restore" : "Maximize");

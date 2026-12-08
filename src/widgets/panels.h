@@ -3,15 +3,25 @@
 
 #include <QtWidgets>
 #include <QPointer>
+#include <QJsonObject>
 #include <functional>
 
 class PanelTabs;
+class PanelWindow;
 class MapWidget;
+
+/// Where a window is: its screen (by name), its position on that screen, its size and whether it is
+/// maximized or full screen. Restored on the same screen if it is there (else the primary one), and
+/// kept on the screen. Positions are ignored on Wayland (the compositor places the windows).
+QJsonObject windowPlacement(QWidget* w);
+void restoreWindowPlacement(QWidget* w, const QJsonObject& o);
 
 /**
  * Panels (flight plan, settings, checklist, chat, PFD, ...) can be dragged between tab groups
  * (<tabs> in the layout), a new tab group under another one (split), the bottom of the map and
- * the rail of buttons on the map. The arrangement is saved per layout file and restored at start.
+ * the rail of buttons on the map, or out of the GCS: a new window (e.g. on another screen), where
+ * more panels can be dropped. The arrangement, with the windows and their screens, is saved per
+ * layout file and restored at start.
  */
 class PanelManager : public QObject
 {
@@ -38,11 +48,19 @@ public:
     void moveToTabs(QString id, PanelTabs* tabs, int index = -1);
     void moveToNewTabsBelow(QString id, PanelTabs* above);
     void moveToRail(QString id, int index = -1);
+    /// In a window of its own, its top left corner at global_pos
+    void moveToNewWindow(QString id, QPoint global_pos);
+    /// Back where the layout file puts it
+    void moveHome(QString id);
+    /// In a window of its own (not the main window)
+    bool inWindow(QString id);
     /// Show a panel: open it on the rail or select its tab
     void showPanel(QString id);
 
     void restore();
     void reset();
+    /// The main window goes: the panel windows too (not saved, they open again at the next start)
+    void deleteWindows();
 
     static QString idFromMime(const QMimeData* mime);
 
@@ -59,7 +77,12 @@ private:
     Target targetAt(QPoint global_pos, QString id);
     void detach(QString id);
     void save();
+    void saveLater();
     void cleanupEmptySplits();
+    PanelWindow* createWindow(QString id = QString());
+    void closeWindow(PanelWindow* w);
+    PanelWindow* windowOf(QString id);
+    QList<QWidget*> topWindows();
     PanelTabs* tabsById(QString id);
     PanelTabs* createSplitBelow(PanelTabs* above, QString id = QString());
 
@@ -70,6 +93,7 @@ private:
         QString location;           // tab group id, or "rail"
         QString initial_location;
         int initial_index = 0;
+        int order = 0;              // in the layout file
         QSize rail_size;            // set by the user with the grip of the rail card
         QPoint rail_pos{-1, -1};    // moved by the user over the map (-1: next to the rail); not
                                     // saved: by the rail again after a restart
@@ -77,6 +101,9 @@ private:
     QMap<QString, Panel> panels;
     QList<QPointer<PanelTabs>> tab_groups;
     QList<QPointer<PanelTabs>> splits;      // created by a split
+    QList<QPointer<PanelWindow>> windows;   // panels out of the main window
+    QTimer* save_timer = nullptr;
+    bool shutting_down = false;
     MapWidget* _map = nullptr;
     QString layout_name = "default";
     bool restoring = false;
@@ -115,11 +142,36 @@ public:
 protected:
     void mousePressEvent(QMouseEvent* e) override;
     void mouseMoveEvent(QMouseEvent* e) override;
+    void contextMenuEvent(QContextMenuEvent* e) override;
 private:
     PanelTabs* tabs;
     QPoint press_pos;
     int press_index = -1;
 };
 
+/// A window of panels out of the main window (e.g. on another screen): a tab group, which can be
+/// split like the others. Closing it puts its panels back where the layout file has them.
+class PanelWindow : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit PanelWindow(QString id);
+    QString id() {return _id;}
+    PanelTabs* tabs() {return _tabs;}
+
+signals:
+    void placementChanged();
+    void closeRequested(PanelWindow* w);
+
+protected:
+    void moveEvent(QMoveEvent* e) override;
+    void resizeEvent(QResizeEvent* e) override;
+    void changeEvent(QEvent* e) override;
+    void closeEvent(QCloseEvent* e) override;
+
+private:
+    QString _id;
+    PanelTabs* _tabs;
+};
 
 #endif // PANELS_H
