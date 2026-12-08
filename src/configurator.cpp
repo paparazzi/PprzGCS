@@ -183,13 +183,14 @@ void configure_speech(QDomElement ele) {
     }
 }
 
-/// The screen of a <window>: its name (e.g. HDMI-1) or its number in the list of screens (0: the first)
+/// The screen of a <window>: its name (e.g. HDMI-1) or its number in the list of screens (0: the
+/// first), as is (also when it is not connected: the window goes there when it is plugged in)
 static QString screenName(QString screen) {
     auto screens = QGuiApplication::screens();
     bool is_number;
     int n = screen.toInt(&is_number);
     if(is_number && n >= 0 && n < screens.size()) {
-        return screens[n]->name();
+        return screen;
     }
     for(auto s: screens) {
         if(s->name() == screen) {

@@ -93,6 +93,9 @@ private:
     void closeWindow(PanelWindow* w);
     PanelWindow* windowOf(QString id);
     QList<QWidget*> topWindows();
+    QList<QWidget*> gcsWindows();       // the main window and the others, also hidden
+    void screenRemoved(QScreen* screen);
+    void screenAdded(QScreen* screen);
     PanelTabs* tabsById(QString id);
     PanelTabs* createSplitBelow(PanelTabs* above, QString id = QString());
 

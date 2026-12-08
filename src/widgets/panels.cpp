@@ -7,6 +7,9 @@
 #include <QJsonArray>
 #include <algorithm>
 
+// where the windows go (QT_LOGGING_RULES="windows.debug=true")
+Q_LOGGING_CATEGORY(LOG_WINDOWS, "windows", QtWarningMsg)
+
 ////////////////////////////////// Window placement //////////////////////////////////
 
 QJsonObject windowPlacement(QWidget* w) {
@@ -24,16 +27,27 @@ QJsonObject windowPlacement(QWidget* w) {
                        {"max", max}, {"full", full}};
 }
 
+/// A screen by its name, or by its number in the list of screens (0: the first)
+static QScreen* findScreen(QString name) {
+    auto screens = QGuiApplication::screens();
+    for(auto s: screens) {
+        if(s->name() == name) {
+            return s;
+        }
+    }
+    bool is_number;
+    int n = name.toInt(&is_number);
+    if(is_number && n >= 0 && n < screens.size()) {
+        return screens[n];
+    }
+    return nullptr;
+}
+
 void restoreWindowPlacement(QWidget* w, const QJsonObject& o) {
     if(o.isEmpty()) {
         return;
     }
-    QScreen* screen = nullptr;
-    for(auto s: QGuiApplication::screens()) {
-        if(s->name() == o["screen"].toString()) {
-            screen = s;
-        }
-    }
+    QScreen* screen = findScreen(o["screen"].toString());
     bool same_screen = screen != nullptr;
     if(!same_screen) {
         screen = QGuiApplication::primaryScreen();
@@ -43,6 +57,10 @@ void restoreWindowPlacement(QWidget* w, const QJsonObject& o) {
     }
     if(screen == nullptr) {
         return;
+    }
+    if(w->isVisible() && (w->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen))) {
+        // moved as a normal window, then maximized again (on its new screen)
+        w->setWindowState(w->windowState() & ~(Qt::WindowMaximized | Qt::WindowFullScreen));
     }
     w->setScreen(screen);
     QRect avail = screen->availableGeometry();
@@ -55,6 +73,10 @@ void restoreWindowPlacement(QWidget* w, const QJsonObject& o) {
     pos.setX(qBound(avail.left(), pos.x(), avail.right() + 1 - size.width()));
     pos.setY(qBound(avail.top(), pos.y(), avail.bottom() + 1 - size.height()));
     w->setGeometry(QRect(pos, size));
+    qCDebug(LOG_WINDOWS).noquote() << QString("%1 on %2%3: %4x%5+%6+%7%8")
+        .arg(w->windowTitle(), screen->name(), same_screen ? "" : QString(" (%1 not connected)").arg(o["screen"].toString()))
+        .arg(size.width()).arg(size.height()).arg(pos.x()).arg(pos.y())
+        .arg(o["full"].toBool() ? " full screen" : o["max"].toBool() ? " maximized" : "");
     if(o["full"].toBool()) {
         w->setWindowState(Qt::WindowFullScreen);
     } else if(o["max"].toBool()) {
@@ -74,6 +96,9 @@ PanelManager* PanelManager::get() {
 }
 
 PanelManager::PanelManager(QObject* parent) : QObject(parent) {
+    // monitors plugged in and out while the GCS runs
+    connect(qApp, &QGuiApplication::screenRemoved, this, &PanelManager::screenRemoved);
+    connect(qApp, &QGuiApplication::screenAdded, this, &PanelManager::screenAdded);
     // the windows moved or resized: saved once they stop
     save_timer = new QTimer(this);
     save_timer->setSingleShot(true);
@@ -840,6 +865,55 @@ void PanelManager::closeWindow(PanelWindow* w) {
     }
     // a panel without a place in the main window stays (cannot happen with a layout file)
     cleanupEmptySplits();
+}
+
+QList<QWidget*> PanelManager::gcsWindows() {
+    QList<QWidget*> list;
+    for(auto w: QApplication::topLevelWidgets()) {
+        if(w->inherits("PprzMain") || qobject_cast<GcsWindow*>(w) != nullptr) {
+            list.append(w);
+        }
+    }
+    return list;
+}
+
+/// A monitor is unplugged: its windows go to the main screen, and remember where they were
+/// (Qt only moves them after this signal), to go back when it is plugged in again.
+void PanelManager::screenRemoved(QScreen* screen) {
+    qCDebug(LOG_WINDOWS).noquote() << "Screen removed:" << screen->name();
+    for(auto w: gcsWindows()) {
+        if(w->screen() != screen) {
+            continue;
+        }
+        if(!w->property("kept_placement").isValid()) {
+            w->setProperty("kept_placement", windowPlacement(w));
+        }
+        // once Qt has moved it (it may be out of the screens): centered on the main screen
+        QPointer<QWidget> pw = w;
+        QTimer::singleShot(0, this, [pw]() {
+            if(pw) {
+                restoreWindowPlacement(pw, pw->property("kept_placement").toJsonObject());
+            }
+        });
+    }
+}
+
+/// A monitor is plugged in: the windows that were on it go back.
+void PanelManager::screenAdded(QScreen* screen) {
+    qCDebug(LOG_WINDOWS).noquote() << "Screen added:" << screen->name();
+    QPointer<QScreen> ps = screen;
+    // once the window manager knows the screen too
+    QTimer::singleShot(1000, this, [=,this]() {
+        if(!ps) {
+            return;
+        }
+        for(auto w: gcsWindows()) {
+            auto kept = w->property("kept_placement");
+            if(kept.isValid() && findScreen(kept.toJsonObject()["screen"].toString()) == ps) {
+                restoreWindowPlacement(w, kept.toJsonObject());
+            }
+        }
+    });
 }
 
 void PanelManager::saveLater() {

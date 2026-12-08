@@ -77,7 +77,10 @@ the layout file has them.
 
 The windows, and the main window, open again on the same screen, at the same place and size (or maximized) at the
 next start, per layout file. When that screen is not connected, they open on the main screen, and go back to their
-screen at a start with that screen connected.
+screen when it is plugged in (also while the GCS runs). A monitor unplugged while the GCS runs: its windows go to the
+main screen, and back when it is plugged in again.
+
+To see where the windows go, and the names of the screens: ``QT_LOGGING_RULES="windows.debug=true" pprzgcs``.
 
 The layout file can also have windows of its own, next to the main element of ``layout``:
 
