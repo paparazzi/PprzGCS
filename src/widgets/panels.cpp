@@ -10,6 +10,11 @@
 ////////////////////////////////// Window placement //////////////////////////////////
 
 QJsonObject windowPlacement(QWidget* w) {
+    // on the main screen as its screen is not connected: where it goes when the screen is back
+    auto kept = w->property("kept_placement");
+    if(kept.isValid()) {
+        return kept.toJsonObject();
+    }
     bool max = w->isMaximized(), full = w->isFullScreen();
     QRect g = (max || full) ? w->normalGeometry() : w->geometry();
     auto screen = w->screen();
@@ -32,14 +37,18 @@ void restoreWindowPlacement(QWidget* w, const QJsonObject& o) {
     bool same_screen = screen != nullptr;
     if(!same_screen) {
         screen = QGuiApplication::primaryScreen();
+        w->setProperty("kept_placement", o);
+    } else {
+        w->setProperty("kept_placement", QVariant());
     }
     if(screen == nullptr) {
         return;
     }
+    w->setScreen(screen);
     QRect avail = screen->availableGeometry();
     QSize size(qBound(200, o["w"].toInt(800), avail.width()), qBound(150, o["h"].toInt(600), avail.height()));
     QPoint pos = screen->geometry().topLeft() + QPoint(o["x"].toInt(), o["y"].toInt());
-    if(!same_screen) {
+    if(!same_screen || !o.contains("x") || !o.contains("y")) {
         pos = avail.center() - QPoint(size.width() / 2, size.height() / 2);
     }
     // all of it on the screen
@@ -311,7 +320,20 @@ void PanelManager::save() {
             js_windows.append(QJsonObject{{"id", w->id()}, {"place", windowPlacement(w)}});
         }
     }
-    QJsonObject root{{"version", 2}, {"windows", js_windows}, {"splits", js_splits}, {"panels", js_panels}};
+    QJsonObject js_layout_windows;
+    for(auto &lw: layout_windows) {
+        // not while on the main screen because its screen is not connected (the layout file or
+        // the last placement then applies at the next start)
+        if(lw.window && lw.window->isVisible() && !lw.window->isMinimized() &&
+           !lw.window->property("kept_placement").isValid()) {
+            lw.place = windowPlacement(lw.window);
+        }
+        if(lw.window && !lw.place.isEmpty()) {
+            js_layout_windows[lw.window->id()] = lw.place;
+        }
+    }
+    QJsonObject root{{"version", 2}, {"windows", js_windows}, {"layout_windows", js_layout_windows},
+                     {"splits", js_splits}, {"panels", js_panels}};
     QSettings settings(appConfig()->value("SETTINGS_PATH").toString(), QSettings::IniFormat);
     settings.setValue("panels/" + layout_name, QString(QJsonDocument(root).toJson(QJsonDocument::Compact)));
 }
@@ -325,6 +347,13 @@ void PanelManager::restore() {
     }
     auto root = QJsonDocument::fromJson(txt.toUtf8()).object();
     restoring = true;
+    auto js_layout_windows = root["layout_windows"].toObject();
+    for(auto &lw: layout_windows) {
+        if(lw.window && js_layout_windows.contains(lw.window->id())) {
+            lw.place = js_layout_windows[lw.window->id()].toObject();
+            restoreWindowPlacement(lw.window, lw.place);
+        }
+    }
     for(auto v: root["windows"].toArray()) {
         auto o = v.toObject();
         if(!o["id"].toString().isEmpty() && !tabsById(o["id"].toString())) {
@@ -398,6 +427,14 @@ void PanelManager::restore() {
 /// Back to the layout file's arrangement.
 void PanelManager::reset() {
     restoring = true;
+    for(auto &lw: layout_windows) {
+        if(lw.window) {
+            lw.place = QJsonObject();
+            lw.window->setWindowState(Qt::WindowNoState);
+            restoreWindowPlacement(lw.window, lw.initial_place);
+            lw.window->show();
+        }
+    }
     for(auto &p: panels) {
         p.rail_size = QSize();
         p.rail_pos = QPoint(-1, -1);
@@ -818,42 +855,70 @@ void PanelManager::deleteWindows() {
         delete w;
     }
     windows.clear();
+    deleteLayoutWindows();
     splits.removeAll(nullptr);
     tab_groups.removeAll(nullptr);
 }
 
-PanelWindow::PanelWindow(QString id) : QWidget(nullptr, Qt::Window), _id(id) {
-    setAttribute(Qt::WA_QuitOnClose, false);    // the GCS quits with its main window
-    setWindowIcon(QIcon(":/pictures/icon.svg"));
-    auto lay = new QVBoxLayout(this);
-    lay->setContentsMargins(0, 0, 0, 0);
-    // in a splitter: it can be split like the tab groups of the main window
-    auto splitter = new QSplitter(Qt::Vertical, this);
-    splitter->setChildrenCollapsible(false);
-    lay->addWidget(splitter);
-    _tabs = new PanelTabs(id, splitter);
-    splitter->addWidget(_tabs);
+void PanelManager::addLayoutWindow(GcsWindow* w, QJsonObject initial_place) {
+    layout_windows.append({w, initial_place, QJsonObject()});
+    restoreWindowPlacement(w, initial_place);
+    connect(w, &GcsWindow::placementChanged, this, &PanelManager::saveLater);
 }
 
-void PanelWindow::moveEvent(QMoveEvent* e) {
+void PanelManager::deleteLayoutWindows() {
+    for(auto &lw: layout_windows) {
+        delete lw.window;
+    }
+    layout_windows.clear();
+}
+
+QList<GcsWindow*> PanelManager::layoutWindows() {
+    QList<GcsWindow*> list;
+    for(auto &lw: layout_windows) {
+        if(lw.window) {
+            list.append(lw.window);
+        }
+    }
+    return list;
+}
+
+GcsWindow::GcsWindow(QString id, QString title) : QWidget(nullptr, Qt::Window), _id(id) {
+    setAttribute(Qt::WA_QuitOnClose, false);    // the GCS quits with its main window
+    setWindowIcon(QIcon(":/pictures/icon.svg"));
+    setWindowTitle(title.isEmpty() ? QString("PprzGCS") : title);
+}
+
+void GcsWindow::moveEvent(QMoveEvent* e) {
     QWidget::moveEvent(e);
     if(isVisible()) {
         emit placementChanged();
     }
 }
 
-void PanelWindow::resizeEvent(QResizeEvent* e) {
+void GcsWindow::resizeEvent(QResizeEvent* e) {
     QWidget::resizeEvent(e);
     if(isVisible()) {
         emit placementChanged();
     }
 }
 
-void PanelWindow::changeEvent(QEvent* e) {
+void GcsWindow::changeEvent(QEvent* e) {
     QWidget::changeEvent(e);
     if(e->type() == QEvent::WindowStateChange) {
         emit placementChanged();
     }
+}
+
+PanelWindow::PanelWindow(QString id) : GcsWindow(id) {
+    auto lay = new QVBoxLayout(this);
+    lay->setContentsMargins(0, 0, 0, 0);
+    // in a splitter: it can be split like the tab groups of the main window
+    auto splitter = new QSplitter(Qt::Vertical, this);
+    splitter->setChildrenCollapsible(false);
+    lay->addWidget(splitter);
+    _tabs = new PanelTabs(this->id(), splitter);
+    splitter->addWidget(_tabs);
 }
 
 void PanelWindow::closeEvent(QCloseEvent* e) {

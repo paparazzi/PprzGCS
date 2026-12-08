@@ -179,6 +179,33 @@ void PprzMain::populate_menu() {
         PanelManager::get()->reset();
     });
 
+    // the windows of the layout file (closing one hides it)
+    auto windows_menu = file_menu->addMenu("Windows");
+    connect(file_menu, &QMenu::aboutToShow, this, [=]() {
+        windows_menu->menuAction()->setVisible(!PanelManager::get()->layoutWindows().isEmpty());
+    });
+    connect(windows_menu, &QMenu::aboutToShow, this, [=]() {
+        windows_menu->clear();
+        for(auto w: PanelManager::get()->layoutWindows()) {
+            auto action = windows_menu->addAction(w->windowTitle());
+            action->setCheckable(true);
+            action->setChecked(w->isVisible());
+            QPointer<GcsWindow> pw = w;
+            connect(action, &QAction::toggled, this, [pw](bool show) {
+                if(!pw) {
+                    return;
+                }
+                if(show) {
+                    pw->show();
+                    pw->raise();
+                    pw->activateWindow();
+                } else {
+                    pw->hide();
+                }
+            });
+        }
+    });
+
     auto quit = file_menu->addAction("&Quit");
     connect(quit, &QAction::triggered, qApp, QApplication::quit);
 

@@ -8,11 +8,15 @@
 
 class PanelTabs;
 class PanelWindow;
+class GcsWindow;
 class MapWidget;
 
 /// Where a window is: its screen (by name), its position on that screen, its size and whether it is
 /// maximized or full screen. Restored on the same screen if it is there (else the primary one), and
-/// kept on the screen. Positions are ignored on Wayland (the compositor places the windows).
+/// kept on the screen; centered without a position. Positions are ignored on Wayland (the compositor
+/// places the windows), but a full screen window goes to its screen. A window put on the primary
+/// screen as its screen is not connected keeps its placement (it goes back to its screen at the next
+/// start with that screen).
 QJsonObject windowPlacement(QWidget* w);
 void restoreWindowPlacement(QWidget* w, const QJsonObject& o);
 
@@ -62,6 +66,12 @@ public:
     /// The main window goes: the panel windows too (not saved, they open again at the next start)
     void deleteWindows();
 
+    /// A window of the layout file (<window> in <layout>), placed as the file says until the user
+    /// moves it (then where it was last time)
+    void addLayoutWindow(GcsWindow* w, QJsonObject initial_place);
+    QList<GcsWindow*> layoutWindows();
+    void deleteLayoutWindows();
+
     static QString idFromMime(const QMimeData* mime);
 
 signals:
@@ -102,6 +112,8 @@ private:
     QList<QPointer<PanelTabs>> tab_groups;
     QList<QPointer<PanelTabs>> splits;      // created by a split
     QList<QPointer<PanelWindow>> windows;   // panels out of the main window
+    struct LayoutWindow {QPointer<GcsWindow> window; QJsonObject initial_place; QJsonObject place;};
+    QList<LayoutWindow> layout_windows;
     QTimer* save_timer = nullptr;
     bool shutting_down = false;
     MapWidget* _map = nullptr;
@@ -149,28 +161,43 @@ private:
     int press_index = -1;
 };
 
-/// A window of panels out of the main window (e.g. on another screen): a tab group, which can be
-/// split like the others. Closing it puts its panels back where the layout file has them.
-class PanelWindow : public QWidget
+/// A window besides the main one (e.g. on another screen), which tells when it is moved or resized.
+/// The GCS quits with its main window. Closing it hides it (File > Windows shows it again).
+class GcsWindow : public QWidget
 {
     Q_OBJECT
 public:
-    explicit PanelWindow(QString id);
+    explicit GcsWindow(QString id, QString title = QString());
     QString id() {return _id;}
-    PanelTabs* tabs() {return _tabs;}
 
 signals:
     void placementChanged();
-    void closeRequested(PanelWindow* w);
 
 protected:
     void moveEvent(QMoveEvent* e) override;
     void resizeEvent(QResizeEvent* e) override;
     void changeEvent(QEvent* e) override;
-    void closeEvent(QCloseEvent* e) override;
 
 private:
     QString _id;
+};
+
+/// A window of panels out of the main window (e.g. on another screen): a tab group, which can be
+/// split like the others. Closing it puts its panels back where the layout file has them.
+class PanelWindow : public GcsWindow
+{
+    Q_OBJECT
+public:
+    explicit PanelWindow(QString id);
+    PanelTabs* tabs() {return _tabs;}
+
+signals:
+    void closeRequested(PanelWindow* w);
+
+protected:
+    void closeEvent(QCloseEvent* e) override;
+
+private:
     PanelTabs* _tabs;
 };
 

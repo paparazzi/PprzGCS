@@ -76,11 +76,44 @@ split like the other groups of tabs. Closing it (or *Back to the main window* on
 the layout file has them.
 
 The windows, and the main window, open again on the same screen, at the same place and size (or maximized) at the
-next start, per layout file. When that screen is not connected, they open on the main screen.
+next start, per layout file. When that screen is not connected, they open on the main screen, and go back to their
+screen at a start with that screen connected.
+
+The layout file can also have windows of its own, next to the main element of ``layout``:
+
+.. code-block:: xml
+
+    <layout width="1600" height="1000">
+      <columns>
+        ...
+      </columns>
+      <window id="screen2" title="Video and PFD" screen="HDMI-1" maximized="true">
+        <tabs id="screen2_tabs">
+          <widget name="video" title="Video"/>
+          <widget name="PFD" title="PFD"/>
+        </tabs>
+      </window>
+    </layout>
+
+A ``window`` has one child, like ``layout``: ``rows``, ``columns``, ``tabs`` or ``widget``. Its attributes:
+
+- ``id``: saves where the user moved it (by default its number in the file). Give its ``tabs`` an ``id`` too, so
+  panels moved there are found again when windows are added to the file.
+- ``title``: in its title bar and in *File > Windows* (by default its id).
+- ``screen``: the name of the screen (``HDMI-1``, ``DP-2``, ... as listed by ``xrandr``), or its number (``0`` is
+  the first one). When it is not connected the window opens on the main screen, and the names of the screens are
+  printed in the terminal. By default the main screen.
+- ``width``, ``height`` (800 x 600 by default), and ``x``, ``y`` on its screen (centered by default).
+- ``maximized`` or ``fullscreen``: ``true``.
+
+Panels can be dragged to and from these windows like the other tab groups. Once the user moves or resizes one, it
+opens there at the next start; *File > Reset panels* puts it back where the layout file has it. Closing one hides
+it: *File > Windows* shows it again.
 
 .. note::
-    On Wayland the windows cannot place themselves: the compositor chooses where they open. To have them back on
-    their screen, start the GCS under XWayland: ``QT_QPA_PLATFORM=xcb pprzgcs``.
+    On Wayland the windows cannot place themselves: the compositor chooses where they open (a ``fullscreen``
+    window does go to its screen). To have them back on their screen, start the GCS under XWayland:
+    ``QT_QPA_PLATFORM=xcb pprzgcs``.
 
 
 Containers

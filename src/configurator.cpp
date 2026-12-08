@@ -1,6 +1,9 @@
 #include "configurator.h"
 #include <QtXml>
 #include <QFile>
+#include <QScreen>
+#include <QGuiApplication>
+#include <QVBoxLayout>
 #include <QPushButton>
 #include <QSplitter>
 #include <QTabWidget>
@@ -180,6 +183,65 @@ void configure_speech(QDomElement ele) {
     }
 }
 
+/// The screen of a <window>: its name (e.g. HDMI-1) or its number in the list of screens (0: the first)
+static QString screenName(QString screen) {
+    auto screens = QGuiApplication::screens();
+    bool is_number;
+    int n = screen.toInt(&is_number);
+    if(is_number && n >= 0 && n < screens.size()) {
+        return screens[n]->name();
+    }
+    for(auto s: screens) {
+        if(s->name() == screen) {
+            return screen;
+        }
+    }
+    QStringList names;
+    for(auto s: screens) {
+        names.append(s->name());
+    }
+    qWarning(LOG_CONFIG).noquote() << QString("No screen %1 for a window of the layout (on the main screen); the screens are: %2")
+                                      .arg(screen, names.join(", "));
+    return screen;
+}
+
+/// A <window> of the layout: a window besides the main one (e.g. on another screen), with one child
+/// like <layout>: rows, columns, tabs or widget.
+static QString buildLayoutWindow(QDomElement ele, int number) {
+    auto child = ele.firstChildElement();
+    if(child.isNull() || !child.nextSiblingElement().isNull()) {
+        return "a \"window\" element must have exactly one child: rows, columns, tabs or widget.";
+    }
+    QString id = ele.attribute("id", QString("window_layout_%1").arg(number));
+    auto w = new GcsWindow(id, ele.attribute("title", id));
+    auto lay = new QVBoxLayout(w);
+    lay->setContentsMargins(0, 0, 0, 0);
+    // in a splitter: its tab groups can be split
+    auto splitter = new QSplitter(Qt::Vertical, w);
+    splitter->setChildrenCollapsible(false);
+    lay->addWidget(splitter);
+    int s;
+    rec_layout_build(child, splitter, &s);
+
+    auto is_true = [&](QString attr) {
+        auto v = ele.attribute(attr, "false").toLower();
+        return v == "true" || v == "1";
+    };
+    QJsonObject place{{"w", ele.attribute("width", "800").toInt()}, {"h", ele.attribute("height", "600").toInt()},
+                      {"max", is_true("maximized")}, {"full", is_true("fullscreen")}};
+    if(ele.hasAttribute("screen")) {
+        place["screen"] = screenName(ele.attribute("screen"));
+    } else if(QGuiApplication::primaryScreen()) {
+        place["screen"] = QGuiApplication::primaryScreen()->name();
+    }
+    if(ele.hasAttribute("x") && ele.hasAttribute("y")) {
+        place["x"] = ele.attribute("x").toInt();
+        place["y"] = ele.attribute("y").toInt();
+    }
+    PanelManager::get()->addLayoutWindow(w, place);
+    return QString();
+}
+
 /// A layout that cannot be used: the error in red on the terminal and in a dialog, which starts
 /// with the default layout or quits
 static PprzMain* layoutError(QString filename, QString error) {
@@ -226,17 +288,47 @@ PprzMain* configure(QString filename) {
     int width = layout_ele.attribute("width", DEFAULT_WIDTH).toInt();
     int height = layout_ele.attribute("height", DEFAULT_HEIGHT).toInt();
 
-    if (layout_ele.childNodes().length() != 1) {
-        return layoutError(filename, "the \"layout\" element must have exactly one child: rows, columns or widget.");
+    // the main window, and other windows (e.g. for other screens)
+    QDomElement first_element;
+    QList<QDomElement> window_elements;
+    for(auto e = layout_ele.firstChildElement(); !e.isNull(); e = e.nextSiblingElement()) {
+        if(e.tagName() == "window") {
+            window_elements.append(e);
+        } else if(first_element.isNull()) {
+            first_element = e;
+        } else {
+            first_element = QDomElement();
+            break;
+        }
+    }
+    if (first_element.isNull()) {
+        return layoutError(filename, "the \"layout\" element must have exactly one child (besides \"window\" elements): rows, columns or widget.");
     }
 
-    QDomElement first_element = layout_ele.firstChildElement();
     int s;
     QWidget* widget = rec_layout_build(first_element, nullptr, &s);
 
     auto window = pprzApp()->mainWindow();
     window->setupUi(width, height, widget);
     window->restorePlacement(QFileInfo(filename).completeBaseName());
+
+    for(int i=0; i<window_elements.size(); i++) {
+        auto error = buildLayoutWindow(window_elements[i], i + 1);
+        if(!error.isEmpty()) {
+            PanelManager::get()->deleteLayoutWindows();
+            return layoutError(filename, error);
+        }
+    }
+    // shown with the main window (at start, the event loop runs after it), before the panels are
+    // restored in them and their splits take their sizes
+    for(auto w: PanelManager::get()->layoutWindows()) {
+        QPointer<GcsWindow> pw = w;
+        QTimer::singleShot(0, w, [pw]() {
+            if(pw) {
+                pw->show();
+            }
+        });
+    }
 
     // the panels where the user put them last time, per layout file
     PanelManager::get()->setLayoutName(QFileInfo(filename).completeBaseName());
