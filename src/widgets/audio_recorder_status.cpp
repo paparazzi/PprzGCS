@@ -133,6 +133,12 @@ void AudioRecorderStatus::updateMarkKey() {
     auto key = QKeySequence(getAppSettings().value("audio/mark_key", "F9").toString());
     QString tip = "Mark this moment in the logs and in the Messages, to find it back in the flight log, "
                   "the audio and the transcript";
+    if(key == QKeySequence(Qt::Key_F11)) {
+        // full screen in every window: both would be ambiguous, and neither would work
+        qWarning() << "The Mark key cannot be F11 (full screen): choose another key in Settings > General";
+        tip += "\n(no key: F11 is the full screen key, choose another one in Settings > General)";
+        key = QKeySequence();
+    }
     mark_button->setToolTip(key.isEmpty() ? tip : QString("%1 (%2)").arg(tip, key.toString(QKeySequence::NativeText)));
     // anywhere in the window (also with a text field focused: a function key, not a letter)
     delete mark_shortcut;

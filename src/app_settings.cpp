@@ -353,7 +353,7 @@ SettingsEditor::SettingsEditor(bool standalone, QWidget* parent): QDialog(parent
     callbacks.append(cb);
     addHelp("The key of the Mark button (status bar): a mark in the logs and the Messages at this moment, to find "
             "it back in the flight log, the audio and the transcript. A function key (e.g. F9) works also while "
-            "typing in a text field. Empty: no key.", w_general, l_general, row);
+            "typing in a text field. Empty: no key. Not F11: full screen.", w_general, l_general, row);
     live_settings << "audio/mark_key";     // the key changes right away
     finishTab(l_general, row);
     tabWidget->insertTab(0, w_general, "General");
