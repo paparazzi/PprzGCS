@@ -273,6 +273,10 @@ void Speaker::bindMessage(struct Message msg) {
             } else if(msg_class == "telemetry") {
                 ac_id = sender;
             }
+            // not an aircraft: e.g. FLIGHT_PARAM of "GCS", the RTK base station (#105)
+            if(!AircraftManager::get()->aircraftExists(ac_id)) {
+                return;
+            }
 
             QString msg_id = msg.name+ac_id;
 
