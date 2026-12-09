@@ -127,6 +127,7 @@ private:
     int split_count = 0;
     QPointer<QWidget> drop_hint;
     QString dragged_id;
+    bool drag_escaped = false;
 };
 
 /// A tab group that panels can be dragged out of and dropped on (drops are handled by the

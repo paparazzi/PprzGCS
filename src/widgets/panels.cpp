@@ -569,6 +569,15 @@ void PanelManager::startDrag(QString id, QWidget* source, QPixmap pixmap) {
     if(!pixmap.isNull()) {
         drag->setPixmap(pixmap.scaledToWidth(qMin(pixmap.width(), 160), Qt::SmoothTransformation));
     }
+    // Escape cancels the drag: seen before the filter of the drag (installed by exec, so called
+    // before this one, and which takes the key) once the drag runs
+    drag_escaped = false;
+    QTimer::singleShot(0, this, [this]() {
+        if(!dragged_id.isEmpty()) {
+            qApp->removeEventFilter(this);
+            qApp->installEventFilter(this);
+        }
+    });
     auto action = drag->exec(Qt::MoveAction);
     QPoint drop_pos = QCursor::pos();
 
@@ -578,8 +587,9 @@ void PanelManager::startDrag(QString id, QWidget* source, QPixmap pixmap) {
             a.first->setAcceptDrops(a.second);
         }
     }
-    // dropped out of the GCS: a window of its own there (the window, if it is its only panel)
-    if(action == Qt::IgnoreAction && QApplication::widgetAt(drop_pos) == nullptr) {
+    // dropped out of the GCS: a window of its own there (the window, if it is its only panel).
+    // Not when the drag was cancelled with Escape (the same action)
+    if(action == Qt::IgnoreAction && !drag_escaped && QApplication::widgetAt(drop_pos) == nullptr) {
         QTimer::singleShot(0, this, [=,this]() {moveToNewWindow(id, drop_pos);});
     }
     if(drop_hint) {
@@ -591,6 +601,10 @@ void PanelManager::startDrag(QString id, QWidget* source, QPixmap pixmap) {
 bool PanelManager::eventFilter(QObject* obj, QEvent* event) {
     (void)obj;
     auto type = event->type();
+    if(type == QEvent::KeyPress && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape) {
+        drag_escaped = true;
+        return false;   // the drag is cancelled by Qt
+    }
     if(type != QEvent::DragEnter && type != QEvent::DragMove && type != QEvent::Drop && type != QEvent::DragLeave) {
         return false;
     }
