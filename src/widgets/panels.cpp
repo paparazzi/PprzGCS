@@ -24,7 +24,7 @@ QJsonObject windowPlacement(QWidget* w) {
     QPoint offset = screen ? g.topLeft() - screen->geometry().topLeft() : g.topLeft();
     return QJsonObject{{"screen", screen ? screen->name() : QString()},
                        {"x", offset.x()}, {"y", offset.y()}, {"w", g.width()}, {"h", g.height()},
-                       {"max", max}, {"full", full}};
+                       {"max", max}, {"full", full}, {"top", isOnTop(w)}};
 }
 
 /// A screen by its name, or by its number in the list of screens (0: the first)
@@ -77,10 +77,27 @@ void restoreWindowPlacement(QWidget* w, const QJsonObject& o) {
         .arg(w->windowTitle(), screen->name(), same_screen ? "" : QString(" (%1 not connected)").arg(o["screen"].toString()))
         .arg(size.width()).arg(size.height()).arg(pos.x()).arg(pos.y())
         .arg(o["full"].toBool() ? " full screen" : o["max"].toBool() ? " maximized" : "");
+    if(o.contains("top") && o["top"].toBool() != isOnTop(w)) {
+        setOnTop(w, o["top"].toBool());
+    }
     if(o["full"].toBool()) {
         w->setWindowState(Qt::WindowFullScreen);
     } else if(o["max"].toBool()) {
         w->setWindowState(Qt::WindowMaximized);
+    }
+}
+
+bool isOnTop(QWidget* w) {
+    return w->window()->windowFlags().testFlag(Qt::WindowStaysOnTopHint);
+}
+
+void setOnTop(QWidget* w, bool on) {
+    w = w->window();
+    bool visible = w->isVisible();
+    // (Qt hides a window whose flags change)
+    w->setWindowFlag(Qt::WindowStaysOnTopHint, on);
+    if(visible) {
+        w->show();
     }
 }
 
@@ -773,10 +790,38 @@ void PanelTabBar::contextMenuEvent(QContextMenuEvent* e) {
     PanelManager::get()->panelMenu(id, tabs, e->globalPos());
 }
 
+/// A name for a tab group in the menus: its panels (or its place when it is empty), and its window
+QString PanelManager::groupName(PanelTabs* tabs) {
+    QStringList titles;
+    for(int i=0; i<tabs->count(); i++) {
+        titles.append(title(tabs->panelAt(i)));
+    }
+    QString name = titles.join(", ");
+    if(tabs->id() == "map_bottom") {
+        name = titles.isEmpty() ? "Bottom of the map" : QString("Bottom of the map (%1)").arg(name);
+    } else if(titles.isEmpty()) {
+        // the panels the layout file has there
+        QStringList initial;
+        for(auto &p: panels) {
+            if(p.widget && p.initial_location == tabs->id()) {
+                initial.append(p.title);
+            }
+        }
+        name = initial.isEmpty() ? QString("Empty group %1").arg(tabs->id())
+                                 : QString("Place of %1 (empty)").arg(initial.join(", "));
+    }
+    auto w = tabs->window();
+    if(_map && w != _map->window()) {
+        name += QString(" - %1").arg(w->windowTitle().remove(" - PprzGCS"));
+    }
+    return name;
+}
+
 void PanelManager::panelMenu(QString id, PanelTabs* tabs, QPoint pos) {
     if(!contains(id)) {
         return;
     }
+    auto &p = panels[id];
     QMenu menu;
     if(inWindow(id)) {
         menu.addAction("Back to the main window", this, [=,this]() {moveHome(id);});
@@ -784,6 +829,31 @@ void PanelManager::panelMenu(QString id, PanelTabs* tabs, QPoint pos) {
     if(!inWindow(id) || (tabs && tabs->count() > 1)) {
         menu.addAction("Open in a new window", this, [=,this]() {moveToNewWindow(id, pos);});
     }
+    // as dragging it (e.g. the strips, without a tab to drag)
+    auto move_menu = menu.addMenu("Move to");
+    if(_map && p.location != "rail" && !p.icon.isEmpty()) {
+        move_menu->addAction("The map rail", this, [=,this]() {moveToRail(id);});
+    }
+    QList<PanelTabs*> groups;
+    for(auto &t: tab_groups) {
+        // (the empty groups of the panel windows go with their window)
+        if(t && t->id() != p.location && (t->count() > 0 || !qobject_cast<PanelWindow*>(t->window()))) {
+            groups.append(t);
+        }
+    }
+    if(!move_menu->isEmpty() && !groups.isEmpty()) {
+        move_menu->addSeparator();
+    }
+    for(auto t: groups) {
+        QPointer<PanelTabs> pt = t;
+        move_menu->addAction(groupName(t), this, [=,this]() {
+            if(pt) {
+                moveToTabs(id, pt);
+                showPanel(id);
+            }
+        });
+    }
+    move_menu->setEnabled(!move_menu->isEmpty());
     // the window of the panel (e.g. a PFD or the video on a screen of its own)
     if(tabs) {
         menu.addSeparator();
@@ -791,6 +861,17 @@ void PanelManager::panelMenu(QString id, PanelTabs* tabs, QPoint pos) {
         full->setShortcut(QKeySequence(Qt::Key_F11));
         full->setCheckable(true);
         full->setChecked(tabs->window()->isFullScreen());
+        if(qobject_cast<GcsWindow*>(tabs->window())) {
+            QPointer<QWidget> w = tabs->window();
+            auto top = menu.addAction("Always on top", this, [=,this](bool on) {
+                if(w) {
+                    setOnTop(w, on);
+                    saveLater();
+                }
+            });
+            top->setCheckable(true);
+            top->setChecked(isOnTop(w));
+        }
     }
     menu.exec(pos);
 }

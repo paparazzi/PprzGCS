@@ -6,6 +6,7 @@
 + Monitors plugged in and out while the GCS runs: the windows of an unplugged monitor go to the main screen, and back when it is plugged in again (also windows that opened on the main screen because their screen was not connected); `QT_LOGGING_RULES="windows.debug=true"` shows where the windows go
 + F11 (or Full screen in the right click menu of a tab): a window full screen on its screen and back, for the panel windows, the windows of the layout and the main window; restored full screen at the next start (a Mark key set to F11 is ignored, with a warning)
 + Strips: a panel that can be moved (to another tab group, the map rail or a window on another screen) in the default and swarm layouts, as a tab group of its own without a tab bar (`<tabs bar="auto">`: no tab bar while such a panel is alone in a group, also in a window; right click: Open in a new window), taking the height of its content; in another layout, put the strips in a `<tabs>` of their own. The aircraft selector above the panels shows only when there are no strips in any window. Tab groups with an `id` no longer change the numbers of the others
++ Panel menu (right click on a tab, a rail button, or a panel without a tab bar such as the strips): *Move to* the map rail, the bottom of the map or another tab group (also an empty one), as dragging it does; *Always on top* for the panel windows and the windows of the layout (`ontop="true"` in `<window>`), restored at the next start
 
 ## v1.3.0
 Highlights:

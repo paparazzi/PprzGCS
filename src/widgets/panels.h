@@ -21,6 +21,9 @@ QJsonObject windowPlacement(QWidget* w);
 void restoreWindowPlacement(QWidget* w, const QJsonObject& o);
 /// Full screen on its screen, or back as it was (maximized or not): F11 in any window of the GCS
 void toggleFullScreen(QWidget* w);
+/// Its window stays above the other windows (e.g. the PFD over another application); saved with its placement
+bool isOnTop(QWidget* w);
+void setOnTop(QWidget* w, bool on);
 void addFullScreenShortcut(QWidget* w);
 
 /**
@@ -102,6 +105,7 @@ private:
     void screenRemoved(QScreen* screen);
     void screenAdded(QScreen* screen);
     PanelTabs* tabsById(QString id);
+    QString groupName(PanelTabs* tabs);
     PanelTabs* createSplitBelow(PanelTabs* above, QString id = QString());
 
     struct Panel {

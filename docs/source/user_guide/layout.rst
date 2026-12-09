@@ -72,8 +72,11 @@ group), to the bottom of the map, or to the map rail. The arrangement is restore
 their own the strips take the height of their content, the rest goes to the widgets below.
 
 ``bar="auto"`` hides the tab bar above its panels while one is alone in a group, also in a group or a window it was
-moved to (the bar shows when another panel is dropped in): the panel is then moved with its right click menu, *Open
-in a new window* or *Back to the main window*.
+moved to (the bar shows when another panel is dropped in): the panel is then moved with its right click menu.
+
+The right click menu of a tab, of a button of the rail or of a panel without a tab bar moves the panel as dragging it
+does: *Move to* the map rail, the bottom of the map or another group (also an empty one, named after the panels the
+layout file has there), *Open in a new window* or *Back to the main window*.
 
 Give the groups an ``id``: the panels moved by the user are saved per group, and the groups without one are numbered
 in their order in the file (adding one before them would give them other numbers).
@@ -88,6 +91,8 @@ the layout file has them.
 
 *F11* (or *Full screen* in the right click menu of a tab) shows a window full screen on its screen, e.g. the video or
 the PFD on a screen of its own, and back as it was. This works for the main window too.
+*Always on top* (in the same menu, in a window other than the main one) keeps that window above the others, e.g. the
+PFD over another application; it is restored at the next start.
 
 The windows, and the main window, open again on the same screen, at the same place and size (or maximized) at the
 next start, per layout file. When that screen is not connected, they open on the main screen, and go back to their
@@ -122,6 +127,7 @@ A ``window`` has one child, like ``layout``: ``rows``, ``columns``, ``tabs`` or 
   printed in the terminal. By default the main screen.
 - ``width``, ``height`` (800 x 600 by default), and ``x``, ``y`` on its screen (centered by default).
 - ``maximized`` or ``fullscreen``: ``true``.
+- ``ontop``: ``true`` keeps it above the other windows (*Always on top*).
 
 Panels can be dragged to and from these windows like the other tab groups. Once the user moves or resizes one, it
 opens there at the next start; *File > Reset panels* puts it back where the layout file has it. Closing one hides

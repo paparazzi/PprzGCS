@@ -236,7 +236,8 @@ static QString buildLayoutWindow(QDomElement ele, int number) {
         return v == "true" || v == "1";
     };
     QJsonObject place{{"w", ele.attribute("width", "800").toInt()}, {"h", ele.attribute("height", "600").toInt()},
-                      {"max", is_true("maximized")}, {"full", is_true("fullscreen")}};
+                      {"max", is_true("maximized")}, {"full", is_true("fullscreen")},
+                      {"top", is_true("ontop")}};
     if(ele.hasAttribute("screen")) {
         place["screen"] = screenName(ele.attribute("screen"));
     } else if(QGuiApplication::primaryScreen()) {
