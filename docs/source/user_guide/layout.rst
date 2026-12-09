@@ -56,7 +56,7 @@ Widgets can be grouped as tabs:
 .. code-block:: xml
 
     <rows>
-        <tabs id="strips_tabs">
+        <tabs id="strips_tabs" bar="auto">
             <widget name="strips" title="Strips" container="list"/>
         </tabs>
         <tabs>
@@ -70,6 +70,9 @@ group), to the bottom of the map, or to the map rail. The arrangement is restore
 *File > Reset panels* goes back to the layout file. A widget outside ``tabs`` (e.g. the strips as a ``widget`` of
 ``rows``) stays where it is: in a tab group of its own, like the strips above, it can be moved too. In a group of
 their own the strips take the height of their content, the rest goes to the widgets below.
+
+``bar="auto"`` hides the tab bar while the group has only one panel (it shows when another one is dropped in): the
+panel is then moved with its right click menu, *Open in a new window*.
 
 Give the groups an ``id``: the panels moved by the user are saved per group, and the groups without one are numbered
 in their order in the file (adding one before them would give them other numbers).

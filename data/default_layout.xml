@@ -24,7 +24,7 @@
           </configure>
         </widget>
         <rows size="300" id="right_pane">
-            <tabs id="strips_tabs">
+            <tabs id="strips_tabs" bar="auto">
                 <widget name="strips" title="Strips" container="list" alt="commands"/>
             </tabs>
             <tabs size="30">

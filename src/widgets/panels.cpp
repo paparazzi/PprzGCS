@@ -689,11 +689,31 @@ QString PanelTabs::panelAt(int index) {
 void PanelTabs::tabInserted(int index) {
     QTabWidget::tabInserted(index);
     setVisible(count() > 0);
+    updateBar();
 }
 
 void PanelTabs::tabRemoved(int index) {
     QTabWidget::tabRemoved(index);
     setVisible(count() > 0);
+    updateBar();
+}
+
+void PanelTabs::setBarOnlyWithSeveral(bool only) {
+    bar_only_with_several = only;
+    updateBar();
+}
+
+void PanelTabs::updateBar() {
+    tabBar()->setVisible(!bar_only_with_several || count() > 1);
+}
+
+/// Right click on a panel (not handled by it) whose tab bar is hidden: its menu
+void PanelTabs::contextMenuEvent(QContextMenuEvent* e) {
+    if(tabBar()->isVisible() || count() == 0) {
+        QTabWidget::contextMenuEvent(e);
+        return;
+    }
+    PanelManager::get()->panelMenu(panelAt(currentIndex()), this, e->globalPos());
 }
 
 ////////////////////////////////// PanelTabBar //////////////////////////////////
@@ -726,14 +746,19 @@ void PanelTabBar::contextMenuEvent(QContextMenuEvent* e) {
         QTabBar::contextMenuEvent(e);
         return;
     }
-    auto pm = PanelManager::get();
-    QMenu menu;
-    QPoint pos = e->globalPos();
-    if(pm->inWindow(id)) {
-        menu.addAction("Back to the main window", pm, [=]() {pm->moveHome(id);});
+    PanelManager::get()->panelMenu(id, tabs, e->globalPos());
+}
+
+void PanelManager::panelMenu(QString id, PanelTabs* tabs, QPoint pos) {
+    if(!contains(id)) {
+        return;
     }
-    if(!pm->inWindow(id) || tabs->count() > 1) {
-        menu.addAction("Open in a new window", pm, [=]() {pm->moveToNewWindow(id, pos);});
+    QMenu menu;
+    if(inWindow(id)) {
+        menu.addAction("Back to the main window", this, [=,this]() {moveHome(id);});
+    }
+    if(!inWindow(id) || (tabs && tabs->count() > 1)) {
+        menu.addAction("Open in a new window", this, [=,this]() {moveToNewWindow(id, pos);});
     }
     menu.exec(pos);
 }

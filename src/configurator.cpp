@@ -68,6 +68,8 @@ QWidget* rec_layout_build(QDomElement &ele, QSplitter* parent, int* size) {
             tabs_id = tabs_count == 0 ? QString("tabs") : QString("tabs_%1").arg(tabs_count + 1);
         }
         auto tabs = new PanelTabs(tabs_id, parent);
+        // bar="auto": no tab bar while the group has only one panel (moved with its right click menu)
+        tabs->setBarOnlyWithSeveral(ele.attribute("bar") == "auto");
         PanelManager::get()->registerTabs(tabs);
         for(auto child=ele.firstChildElement("widget"); !child.isNull(); child=child.nextSiblingElement("widget")) {
             int s = 0;

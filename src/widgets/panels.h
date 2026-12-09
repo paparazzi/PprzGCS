@@ -60,6 +60,8 @@ public:
     bool inWindow(QString id);
     /// Show a panel: open it on the rail or select its tab
     void showPanel(QString id);
+    /// The menu of a panel (right click on its tab, or on it when its tab bar is hidden)
+    void panelMenu(QString id, PanelTabs* tabs, QPoint global_pos);
 
     void restore();
     void reset();
@@ -138,14 +140,20 @@ public:
     bool isSplittable() {return splittable;}
     int indexOfPanel(QString id);
     QString panelAt(int index);
+    /// The tab bar only with more than one panel (e.g. the strips, as they were before they could
+    /// be moved): the panel is then moved with its right click menu
+    void setBarOnlyWithSeveral(bool only);
 
 protected:
     void tabInserted(int index) override;
     void tabRemoved(int index) override;
+    void contextMenuEvent(QContextMenuEvent* e) override;
 
 private:
+    void updateBar();
     QString _id;
     bool splittable;
+    bool bar_only_with_several = false;
 };
 
 /// The tab bar of a PanelTabs: dragging a tab moves its panel.
