@@ -56,7 +56,9 @@ Widgets can be grouped as tabs:
 .. code-block:: xml
 
     <rows>
-        <widget name="strips" container="list"/>
+        <tabs id="strips_tabs">
+            <widget name="strips" title="Strips" container="list"/>
+        </tabs>
         <tabs>
             <widget name="flightplan" title="Flight plan"/>
             <widget name="settings" title="Settings"/>
@@ -65,7 +67,12 @@ Widgets can be grouped as tabs:
 
 The tabs, and the buttons on the left of the map, can be dragged: to another group of tabs, below a group (a new
 group), to the bottom of the map, or to the map rail. The arrangement is restored at the next start;
-*File > Reset panels* goes back to the layout file.
+*File > Reset panels* goes back to the layout file. A widget outside ``tabs`` (e.g. the strips as a ``widget`` of
+``rows``) stays where it is: in a tab group of its own, like the strips above, it can be moved too. In a group of
+their own the strips take the height of their content, the rest goes to the widgets below.
+
+Give the groups an ``id``: the panels moved by the user are saved per group, and the groups without one are numbered
+in their order in the file (adding one before them would give them other numbers).
 
 Several screens
 ---------------

@@ -2,7 +2,9 @@
     <layout width="1600" height="1000">
       <columns>
         <rows size="300" id="left_pane">
-          <widget name="strips" container="list" alt="commands"/>
+          <tabs id="strips_tabs">
+            <widget name="strips" title="Strips" container="list" alt="commands"/>
+          </tabs>
         </rows>
         <widget name="map2d" size="800">
           <configure>

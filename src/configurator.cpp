@@ -60,10 +60,13 @@ QWidget* rec_layout_build(QDomElement &ele, QSplitter* parent, int* size) {
     } else if(ele.tagName()=="tabs") {
         // widgets as tabs: <tabs><widget name="flightplan" title="Flight plan"/>...</tabs>
         // the panels can be dragged to other groups, the bottom of the map or the map rail
-        // counted per application (a restart builds the layout again)
-        int tabs_count = qApp->property("pprz_tabs_count").toInt();
-        qApp->setProperty("pprz_tabs_count", tabs_count + 1);
-        QString tabs_id = ele.attribute("id", tabs_count == 0 ? QString("tabs") : QString("tabs_%1").arg(tabs_count + 1));
+        // the groups without an id are numbered (per application: a restart builds the layout again)
+        QString tabs_id = ele.attribute("id");
+        if(tabs_id.isEmpty()) {
+            int tabs_count = qApp->property("pprz_tabs_count").toInt();
+            qApp->setProperty("pprz_tabs_count", tabs_count + 1);
+            tabs_id = tabs_count == 0 ? QString("tabs") : QString("tabs_%1").arg(tabs_count + 1);
+        }
         auto tabs = new PanelTabs(tabs_id, parent);
         PanelManager::get()->registerTabs(tabs);
         for(auto child=ele.firstChildElement("widget"); !child.isNull(); child=child.nextSiblingElement("widget")) {
