@@ -68,13 +68,15 @@ QWidget* rec_layout_build(QDomElement &ele, QSplitter* parent, int* size) {
             tabs_id = tabs_count == 0 ? QString("tabs") : QString("tabs_%1").arg(tabs_count + 1);
         }
         auto tabs = new PanelTabs(tabs_id, parent);
-        // bar="auto": no tab bar while the group has only one panel (moved with its right click menu)
-        tabs->setBarOnlyWithSeveral(ele.attribute("bar") == "auto");
+        // bar="auto": no tab bar above its panels while one is alone in a group (also in another
+        // group or window it was moved to); moved with its right click menu
+        bool hide_bar = ele.attribute("bar") == "auto";
         PanelManager::get()->registerTabs(tabs);
         for(auto child=ele.firstChildElement("widget"); !child.isNull(); child=child.nextSiblingElement("widget")) {
             int s = 0;
             QWidget* w = rec_layout_build(child, nullptr, &s);
             w->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+            w->setProperty("panel_hide_bar", hide_bar);
             auto name = child.attribute("name");
             auto title = child.attribute("title", name);
             auto icon = child.attribute("icon", "rail_" + name.toLower() + ".svg");

@@ -140,9 +140,6 @@ public:
     bool isSplittable() {return splittable;}
     int indexOfPanel(QString id);
     QString panelAt(int index);
-    /// The tab bar only with more than one panel (e.g. the strips, as they were before they could
-    /// be moved): the panel is then moved with its right click menu
-    void setBarOnlyWithSeveral(bool only);
 
 protected:
     void tabInserted(int index) override;
@@ -153,7 +150,6 @@ private:
     void updateBar();
     QString _id;
     bool splittable;
-    bool bar_only_with_several = false;
 };
 
 /// The tab bar of a PanelTabs: dragging a tab moves its panel.

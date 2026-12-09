@@ -698,13 +698,12 @@ void PanelTabs::tabRemoved(int index) {
     updateBar();
 }
 
-void PanelTabs::setBarOnlyWithSeveral(bool only) {
-    bar_only_with_several = only;
-    updateBar();
-}
-
+/// No tab bar when the only panel is one without a tab of its own (e.g. the strips, as they were
+/// before they could be moved: <tabs bar="auto"> in the layout), in whichever group or window it
+/// is: it is then moved with its right click menu
 void PanelTabs::updateBar() {
-    tabBar()->setVisible(!bar_only_with_several || count() > 1);
+    bool alone_without_tab = count() == 1 && widget(0)->property("panel_hide_bar").toBool();
+    tabBar()->setVisible(!alone_without_tab);
 }
 
 /// Right click on a panel (not handled by it) whose tab bar is hidden: its menu

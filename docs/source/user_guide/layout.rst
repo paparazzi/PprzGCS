@@ -71,8 +71,9 @@ group), to the bottom of the map, or to the map rail. The arrangement is restore
 ``rows``) stays where it is: in a tab group of its own, like the strips above, it can be moved too. In a group of
 their own the strips take the height of their content, the rest goes to the widgets below.
 
-``bar="auto"`` hides the tab bar while the group has only one panel (it shows when another one is dropped in): the
-panel is then moved with its right click menu, *Open in a new window*.
+``bar="auto"`` hides the tab bar above its panels while one is alone in a group, also in a group or a window it was
+moved to (the bar shows when another panel is dropped in): the panel is then moved with its right click menu, *Open
+in a new window* or *Back to the main window*.
 
 Give the groups an ``id``: the panels moved by the user are saved per group, and the groups without one are numbered
 in their order in the file (adding one before them would give them other numbers).
