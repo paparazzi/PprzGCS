@@ -26,6 +26,8 @@ void AircraftManager::setToolbox(PprzToolbox* toolbox) {
 Aircraft* AircraftManager::getAircraft(QString id) {
     if(aircrafts.find(id) != aircrafts.end()) {
         return aircrafts[id];
+    } else if(hidden.contains(id)) {
+        return hidden[id];
     } else {
         throw runtime_error("No such aircraft!");
     }
@@ -58,13 +60,16 @@ void AircraftManager::moveWaypoint(pprzlink::Message msg) {
     msg.getField("alt", alt);
     msg.getField("ground_alt", ground_alt);
 
-    if(AircraftManager::get()->aircraftExists(ac_id) && wp_id != 0) {
-        AircraftManager::get()->getAircraft(ac_id)->getStatus()->markWaypointReported(wp_id);
-        Waypoint* wp = AircraftManager::get()->getAircraft(ac_id)->getFlightPlan()->getWaypoint(wp_id);
+    // (also of a hidden aircraft: at the right place when shown again)
+    if(isLoaded(ac_id) && wp_id != 0) {
+        getAircraft(ac_id)->getStatus()->markWaypointReported(wp_id);
+        Waypoint* wp = getAircraft(ac_id)->getFlightPlan()->getWaypoint(wp_id);
         wp->setLat(lat);
         wp->setLon(lon);
         wp->setAlt(static_cast<double>(alt));
-        emit waypoint_changed(wp, ac_id);
+        if(aircraftExists(ac_id)) {
+            emit waypoint_changed(wp, ac_id);
+        }
     }
 }
 
@@ -80,7 +85,7 @@ void AircraftManager::newAircraftConfig(pprzlink::Message msg) {
 
     QColor color = aircraftColor(id, ac_name, parseColor(default_gui_color));
 
-    if(aircraftExists(id)) {
+    if(isLoaded(id)) {
         qDebug() << "Aircraft " << id << " already exits!";
         return;
     }
@@ -95,8 +100,23 @@ void AircraftManager::newAircraftConfig(pprzlink::Message msg) {
 }
 
 void AircraftManager::addAircraft(ConfigData* config) {
-    aircrafts[config->getId()] = new Aircraft(config);
-    aircrafts[config->getId()]->getStatus()->getWatcher()->init();
+    QString id = config->getId();
+    if(!seen_ids.contains(id)) {
+        seen_ids.insert(id);
+        if(!show_only.isEmpty() && !show_only.contains(config->getName()) && !show_only.contains(id)) {
+            hidden_ids.insert(id);
+        }
+    }
+    auto ac = new Aircraft(config);
+    // (in its list before the init of its watcher, that gets it)
+    if(hidden_ids.contains(id)) {
+        hidden[id] = ac;
+        ac->getStatus()->getWatcher()->init();
+        select_when_added.remove(id);
+        return;
+    }
+    aircrafts[id] = ac;
+    ac->getStatus()->getWatcher()->init();
     emit DispatcherUi::get()->new_ac_config(config->getId());
     if(select_when_added.remove(config->getId())) {
         emit DispatcherUi::get()->ac_selected(config->getId());
@@ -121,7 +141,9 @@ bool AircraftManager::aircraftExists(QString id) {
 }
 
 void AircraftManager::removeAircraft(QString ac_id) {
-    if(aircraftExists(ac_id)) {
+    if(hidden.contains(ac_id)) {
+        hidden.take(ac_id)->deleteLater();
+    } else if(aircraftExists(ac_id)) {
         emit DispatcherUi::get()->ac_deleted(ac_id);
         auto ac = aircrafts[ac_id];
         aircrafts.remove(ac_id);
@@ -137,6 +159,57 @@ void AircraftManager::removeAircraft(QString ac_id) {
     }
 }
 
+void AircraftManager::setHidden(QString ac_id, bool hide) {
+    if(hide && aircraftExists(ac_id)) {
+        hidden_ids.insert(ac_id);
+        emit DispatcherUi::get()->ac_deleted(ac_id);
+        hidden[ac_id] = aircrafts.take(ac_id);
+        if(DispatcherUi::get()->getSelectedAcId() == ac_id) {
+            emit DispatcherUi::get()->ac_selected(aircrafts.isEmpty() ? QString() : aircrafts.firstKey());
+        }
+    } else if(!hide && hidden.contains(ac_id)) {
+        hidden_ids.remove(ac_id);
+        aircrafts[ac_id] = hidden.take(ac_id);
+        emit DispatcherUi::get()->new_ac_config(ac_id);
+        if(DispatcherUi::get()->getSelectedAcId().isEmpty()) {
+            emit DispatcherUi::get()->ac_selected(ac_id);
+        }
+    }
+}
+
+bool AircraftManager::fromHidden(QString sender, const pprzlink::Message& msg) {
+    if(hidden.isEmpty()) {
+        return false;
+    }
+    if(hidden.contains(sender)) {
+        return true;
+    }
+    if(!msg.getDefinition().hasFieldName("ac_id")) {
+        return false;
+    }
+    QString ac;
+    try {
+        auto t = msg.getDefinition().getField("ac_id").getType();
+        if(t.getBaseType() == pprzlink::BaseType::STRING || t.getBaseType() == pprzlink::BaseType::CHAR) {
+            msg.getField("ac_id", ac);
+        } else {
+            uint8_t n = 0;
+            msg.getField("ac_id", n);
+            ac = QString::number(n);
+        }
+    } catch(std::exception&) {
+        return false;
+    }
+    if(hidden.contains(ac)) {
+        return true;
+    }
+    for(auto a: hidden) {
+        if(a->name() == ac) {
+            return true;
+        }
+    }
+    return false;
+}
 
 QColor AircraftManager::parseColor(QString str) {
     QColor color = QColor();

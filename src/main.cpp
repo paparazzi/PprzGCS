@@ -153,6 +153,8 @@ int main(int argc, char *argv[])
         parser.addOption({{"g", "swarm-conf", "groups-conf"},
                           "Swarm XML configuration file.", "file"});
         parser.addOption({"speech", "Enable speech"});
+        parser.addOption({"show-aircraft", "Show only these aircraft (names or ids, separated by commas): the others "
+                                           "are hidden, for this session (shown again from Aircrafts > Show)", "names"});
         // (always accepted: a session that passes it also starts a PprzGCS built without the recorder)
         parser.addOption({"record", "Record from the start the microphones and cameras of the profile (Settings, "
                                     "Recording); --record audio or --record video: only those, for this run"});
@@ -225,6 +227,13 @@ int main(int argc, char *argv[])
         a.init();
 
         PprzDispatcher::get()->setSilent(parser.isSet("silent"));
+        QStringList show_aircraft;
+        for(auto &v: parser.values("show-aircraft")) {
+            for(auto &n: v.split(",", Qt::SkipEmptyParts)) {
+                show_aircraft.append(n.trimmed());
+            }
+        }
+        AircraftManager::get()->setShowOnly(show_aircraft);
         gconfig->setValue("AUDIO_RECORD_ARG", parser.isSet("record"));
         gconfig->setValue("RECORD_WHAT", record_what);
         gconfig->setValue("PROFILE_ARG", parser.value("profile"));
