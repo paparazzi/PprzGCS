@@ -1015,6 +1015,9 @@ void MapWidget::configure(QDomElement ele) {
         QString id, reason;
         msg.getField("ac_id", id);
         msg.getField("reason", reason);
+        if(!AircraftManager::get()->aircraftExists(id)) {
+            return;     // not an aircraft of this GCS (not reloaded either)
+        }
         QTimer::singleShot(500, this, [=,this]() {
             notifications->setState("reboot:" + id, id, "Rebooted (" + reason.toLower().replace('_', ' ') + ")",
                                     MapNotifications::ALARM);

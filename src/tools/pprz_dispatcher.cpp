@@ -112,6 +112,9 @@ void PprzDispatcher::setToolbox(PprzToolbox* toolbox) {
             (void)sender;
             QString id;
             msg.getField("ac_id", id);
+            if(!AircraftManager::get()->aircraftExists(id)) {
+                return;     // not an aircraft of this GCS: nothing to reload
+            }
             // after the other handlers of this message (e.g. the chat notice)
             settings_after_reload.insert(id);
             QTimer::singleShot(0, this, [=,this]() {reloadAircraft(id);});
@@ -185,14 +188,15 @@ void PprzDispatcher::unbindAll() {
 void PprzDispatcher::bindDeftoSignal(QString const &name, sig_ptr_t sig) {
     long bid = bindGuarded(link, dict->getDefinition(name), nullptr,
         [=,this](QString sender, pprzlink::Message msg) {
-            if(sender == "ground") {
-                time_msg_server = QDateTime::currentMSecsSinceEpoch();
-            }
-
             QString id;
             msg.getField("ac_id", id);
 
             if(AircraftManager::get()->aircraftExists(id)) {
+                // the server is alive: only from its messages on the aircraft, not from the other
+                // agents sending as "ground" (e.g. FLIGHT_PARAM of "GCS", the RTK base station)
+                if(sender == "ground") {
+                    time_msg_server = QDateTime::currentMSecsSinceEpoch();
+                }
                 if(DispatcherUi::get()->getSelectedAcId() == "") {
                     emit(DispatcherUi::get()->ac_selected(QString(id)));
                 }
