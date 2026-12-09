@@ -1035,6 +1035,7 @@ void MapWidget::configure(QDomElement ele) {
     });
     // an aircraft that is removed: its states go
     connect(DispatcherUi::get(), &DispatcherUi::ac_deleted, this, [=,this](QString id) {
+        delete state_watch_ctx.take(id);
         for(auto kind: {"bat", "node_bat", "link", "gps", "mode", "kill", "rc", "home", "height"}) {
             notifications->setState(QString(kind) + ":" + id, id, "", MapNotifications::INFO);
         }
@@ -3254,7 +3255,11 @@ void MapWidget::watchAircraftStates(QString ac_id) {
     auto ac = AircraftManager::get()->getAircraft(ac_id);
     auto watcher = ac->getStatus()->getWatcher();
     QPointer<MapNotifications> n = notifications;
-    connect(watcher, &AircraftWatcher::bat_status, this, [=](AircraftWatcher::BatStatus bs) {
+    // (gone with the aircraft: also when only hidden, then the same watcher when shown again)
+    delete state_watch_ctx.value(ac_id);
+    auto ctx = new QObject(this);
+    state_watch_ctx[ac_id] = ctx;
+    connect(watcher, &AircraftWatcher::bat_status, ctx, [=](AircraftWatcher::BatStatus bs) {
         if(!n || !AircraftManager::get()->aircraftExists(ac_id)) {
             return;
         }
@@ -3279,7 +3284,7 @@ void MapWidget::watchAircraftStates(QString ac_id) {
     });
     // the battery of the nodes on the link (e.g. a Herelink handheld): the lowest one
     auto path = ac->getStatus()->getLinkPath();
-    connect(path, &LinkPath::nodeStats, this, [=]() {
+    connect(path, &LinkPath::nodeStats, ctx, [=]() {
         if(!n) {
             return;
         }
@@ -3312,7 +3317,7 @@ void MapWidget::watchAircraftStates(QString ac_id) {
         fp->getField("agl", agl);
         return agl;
     };
-    connect(status, &AircraftStatus::ap_status, this, [=]() {
+    connect(status, &AircraftStatus::ap_status, ctx, [=]() {
         auto msg = status->getMessage("AP_STATUS");
         if(!n || !msg) {
             return;
@@ -3336,7 +3341,7 @@ void MapWidget::watchAircraftStates(QString ac_id) {
         n->setState("kill:" + ac_id, ac_id, QString("Throttle killed at %1 m").arg(agl.value_or(0), 0, 'f', 0),
                     killed && agl.value_or(0) > 3 ? MapNotifications::ALARM : MapNotifications::INFO);
     });
-    connect(status, &AircraftStatus::fly_by_wire, this, [=]() {
+    connect(status, &AircraftStatus::fly_by_wire, ctx, [=]() {
         auto msg = status->getMessage("FLY_BY_WIRE");
         if(!n || !msg) {
             return;
@@ -3350,7 +3355,7 @@ void MapWidget::watchAircraftStates(QString ac_id) {
             n->setState("rc:" + ac_id, ac_id, "RC lost", MapNotifications::WARNING);
         }
     });
-    connect(status, &AircraftStatus::flight_param, this, [=]() {
+    connect(status, &AircraftStatus::flight_param, ctx, [=]() {
         auto msg = status->getMessage("FLIGHT_PARAM");
         if(!n || !msg || !AircraftManager::get()->aircraftExists(ac_id)) {
             return;
@@ -3384,7 +3389,7 @@ void MapWidget::watchAircraftStates(QString ac_id) {
             }
         }
     });
-    connect(watcher, &AircraftWatcher::link_status, this, [=](AircraftWatcher::LinkStatus ls) {
+    connect(watcher, &AircraftWatcher::link_status, ctx, [=](AircraftWatcher::LinkStatus ls) {
         if(!n) {
             return;
         }

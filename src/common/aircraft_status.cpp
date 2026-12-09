@@ -25,7 +25,7 @@ AircraftStatus::AircraftStatus(QString ac_id, QObject *parent) : QObject(parent)
             orig->setLat(latlon.lat());
             orig->setLon(latlon.lon());
         }
-    });
+    }, true);   // (also while hidden)
 
     //listen for INS_REF to update origin waypoint of rotorcrafts
     PprzDispatcher::get()->bind("INS_REF", this, [=,this](QString sender, pprzlink::Message msg) {
@@ -49,7 +49,7 @@ AircraftStatus::AircraftStatus(QString ac_id, QObject *parent) : QObject(parent)
                 emit ins_ref();
             }
         }
-    });
+    }, true);
 
 }
 

@@ -93,12 +93,31 @@ public:
         return pprzApp()->toolbox()->aircraftManager();
     }
 
+    /// an aircraft, shown or hidden
     Aircraft* getAircraft(QString id);
     optional<Aircraft*> getAircraftByName(QString name);
+    /// the shown aircraft
     QList<Aircraft*> getAircrafts();
     void newAircraftConfig(pprzlink::Message msg);
+    /// a shown aircraft (a hidden one is as unknown to the widgets)
     bool aircraftExists(QString id);
     void removeAircraft(QString ac_id);
+
+    /**
+     * Hidden aircraft (e.g. of other teams on the same server): still loaded, and their status kept
+     * up to date, but for the widgets as removed (DispatcherUi::ac_deleted when hidden,
+     * new_ac_config when shown again), and their messages not given to PprzDispatcher::bind.
+     * For this session only (also after a reload of the aircraft).
+     */
+    void setHidden(QString ac_id, bool hide);
+    bool isHidden(QString id) {return hidden.contains(id);}
+    /// shown or hidden
+    bool isLoaded(QString id) {return aircraftExists(id) || isHidden(id);}
+    QList<Aircraft*> getHiddenAircrafts() {return hidden.values();}
+    /// only these aircraft (names or ids) are shown when they first appear, the others hidden
+    void setShowOnly(QStringList names_or_ids) {show_only = names_or_ids;}
+    /// a message of a hidden aircraft: from it, or about it (its id or name in the ac_id field)
+    bool fromHidden(QString sender, const pprzlink::Message& msg);
     /// Select this aircraft again when it is added (e.g. after a reload)
     void selectWhenAdded(QString ac_id) {select_when_added.insert(ac_id);}
 
@@ -118,6 +137,10 @@ private:
     QDomDocument getXml(QString uri);
 
     QMap<QString, Aircraft*> aircrafts;
+    QMap<QString, Aircraft*> hidden;
+    QSet<QString> hidden_ids;   // also the ones being reloaded
+    QSet<QString> seen_ids;     // (show_only applies the first time only)
+    QStringList show_only;
     QSet<QString> select_when_added;
 
 private slots:
