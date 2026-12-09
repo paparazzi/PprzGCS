@@ -247,6 +247,7 @@ private:
     PanelTabs* bottom_tabs;
     class MapNotifications* notifications = nullptr;
     void watchAircraftStates(QString ac_id);
+    QMap<QString, QObject*> state_watch_ctx;    // the connections of watchAircraftStates, per aircraft
 public:
     /// Show a rail panel (as if its button was pressed)
     bool openRailPanel(QWidget* widget);

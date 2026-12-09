@@ -147,6 +147,42 @@ void PprzMain::populate_menu() {
 
     aircraftsTopMenu->addAction("Update", PprzDispatcher::get(), &PprzDispatcher::requestAircrafts);
 
+    // the aircraft shown: the others (e.g. of other teams on the same server) hidden, for this session
+    auto show_menu = aircraftsTopMenu->addMenu("Show");
+    show_menu->setToolTipsVisible(true);
+    connect(show_menu, &QMenu::aboutToShow, this, [=,this]() {
+        show_menu->clear();
+        auto am = AircraftManager::get();
+        auto all = am->getAircrafts() + am->getHiddenAircrafts();
+        std::sort(all.begin(), all.end(), [](Aircraft* a, Aircraft* b) {
+            return a->name().compare(b->name(), Qt::CaseInsensitive) < 0;
+        });
+        for(auto ac: all) {
+            if(!ac->isReal()) {
+                continue;
+            }
+            QString id = ac->getId();
+            // (no color swatch: it would replace the check mark)
+            auto a = show_menu->addAction(QString("%1 (%2)").arg(ac->name(), id));
+            a->setCheckable(true);
+            a->setChecked(!am->isHidden(id));
+            a->setToolTip("Hidden: not on the map, no strip, no messages or alerts (still loaded)");
+            connect(a, &QAction::toggled, this, [=](bool checked) {
+                AircraftManager::get()->setHidden(id, !checked);
+            });
+        }
+        if(all.isEmpty()) {
+            show_menu->addAction("No aircraft")->setEnabled(false);
+        }
+        show_menu->addSeparator();
+        auto show_all = show_menu->addAction("Show all", this, [=]() {
+            for(auto ac: AircraftManager::get()->getHiddenAircrafts()) {
+                AircraftManager::get()->setHidden(ac->getId(), false);
+            }
+        });
+        show_all->setEnabled(!am->getHiddenAircrafts().isEmpty());
+    });
+
     // the color of each aircraft (saved by aircraft name)
     auto colors_menu = aircraftsTopMenu->addMenu("Colors");
     connect(colors_menu, &QMenu::aboutToShow, this, [=,this]() {
@@ -229,6 +265,10 @@ void PprzMain::newAC(QString ac_id) {
 
     menu->addAction("Remove", this, [ac_id](){
         AircraftManager::get()->removeAircraft(ac_id);
+    });
+    // (shown again from Aircrafts > Show)
+    menu->addAction("Hide", this, [ac_id](){
+        AircraftManager::get()->setHidden(ac_id, true);
     });
 
     auto watcher = AircraftManager::get()->getAircraft(ac_id)->getStatus()->getWatcher();

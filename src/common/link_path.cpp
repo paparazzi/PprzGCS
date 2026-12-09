@@ -336,7 +336,7 @@ LinkPath::LinkPath(QString ac_id, QObject *parent) : QObject(parent),
         if(sender == this->ac_id) {
             ap.add(fields(msg, DATALINK_REPORT));
         }
-    });
+    }, true);   // (also of a hidden aircraft)
     dispatcher->bindOptional("LINK_STATS", this, [=,this](QString sender, pprzlink::Message msg) {
         if(sender != this->ac_id) {
             return;
@@ -351,7 +351,7 @@ LinkPath::LinkPath(QString ac_id, QObject *parent) : QObject(parent),
         }
         stats[hop].add(v);
         emit nodeStats();
-    });
+    }, true);
     dispatcher->bindOptional("LINK_REPORT", this, [=,this](QString sender, pprzlink::Message msg) {
         (void)sender;
         QString id, link_id;
@@ -361,7 +361,7 @@ LinkPath::LinkPath(QString ac_id, QObject *parent) : QObject(parent),
         }
         msg.getField("link_id", link_id);
         links[link_id].add(fields(msg, LINK_REPORT));
-    });
+    }, true);
 }
 
 bool LinkPath::hasPath() {

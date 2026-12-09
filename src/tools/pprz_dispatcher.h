@@ -36,17 +36,19 @@ public:
     bool hasMessage(QString msg_name);
 
     /// bind as below, but only if the message exists: for messages that older Paparazzi versions don't have
-    long bindOptional(QString msg_name, QObject* context, pprzlink::messageCallback_t cb);
+    long bindOptional(QString msg_name, QObject* context, pprzlink::messageCallback_t cb, bool hidden_too = false);
 
     /**
-     * @brief bind message to callback. Use it only for messages not handled by default by the application
+     * @brief bind message to callback. Use it only for messages not handled by default by the application.
+     * The messages of the hidden aircraft (AircraftManager::setHidden) are not given, unless hidden_too
+     * (for their status, kept up to date).
      * @param msg_name
      * @param cb
      * @return
      */
     long bind(QString msg_name, pprzlink::messageCallback_t cb);
 
-    long bind(QString msg_name, QObject* context, pprzlink::messageCallback_t cb);
+    long bind(QString msg_name, QObject* context, pprzlink::messageCallback_t cb, bool hidden_too = false);
 
     void unBind(long bid);
 
