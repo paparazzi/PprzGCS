@@ -73,6 +73,7 @@ void PprzMain::setupUi(int width, int height, QWidget* centralWidget) {
     setStatusBar(statusBar);
     setCentralWidget(centralWidget);
     setWindowIcon(QIcon(":/pictures/icon.svg"));
+    addFullScreenShortcut(this);
     populate_menu();
     // the menu bar as the title bar: an option, as the window then has no border or shadow from the
     // window manager (e.g. KDE: its edges are hard to see)

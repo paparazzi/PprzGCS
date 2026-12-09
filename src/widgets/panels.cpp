@@ -84,6 +84,17 @@ void restoreWindowPlacement(QWidget* w, const QJsonObject& o) {
     }
 }
 
+void toggleFullScreen(QWidget* w) {
+    w = w->window();
+    w->setWindowState(w->windowState() ^ Qt::WindowFullScreen);
+}
+
+void addFullScreenShortcut(QWidget* w) {
+    auto shortcut = new QShortcut(QKeySequence(Qt::Key_F11), w);
+    shortcut->setContext(Qt::WindowShortcut);
+    QObject::connect(shortcut, &QShortcut::activated, w, [w]() {toggleFullScreen(w);});
+}
+
 ////////////////////////////////// PanelManager //////////////////////////////////
 
 PanelManager* PanelManager::get() {
@@ -773,6 +784,14 @@ void PanelManager::panelMenu(QString id, PanelTabs* tabs, QPoint pos) {
     if(!inWindow(id) || (tabs && tabs->count() > 1)) {
         menu.addAction("Open in a new window", this, [=,this]() {moveToNewWindow(id, pos);});
     }
+    // the window of the panel (e.g. a PFD or the video on a screen of its own)
+    if(tabs) {
+        menu.addSeparator();
+        auto full = menu.addAction("Full screen", this, [tabs]() {toggleFullScreen(tabs);});
+        full->setShortcut(QKeySequence(Qt::Key_F11));
+        full->setCheckable(true);
+        full->setChecked(tabs->window()->isFullScreen());
+    }
     menu.exec(pos);
 }
 
@@ -999,6 +1018,7 @@ GcsWindow::GcsWindow(QString id, QString title) : QWidget(nullptr, Qt::Window), 
     setAttribute(Qt::WA_QuitOnClose, false);    // the GCS quits with its main window
     setWindowIcon(QIcon(":/pictures/icon.svg"));
     setWindowTitle(title.isEmpty() ? QString("PprzGCS") : title);
+    addFullScreenShortcut(this);
 }
 
 void GcsWindow::moveEvent(QMoveEvent* e) {

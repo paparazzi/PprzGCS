@@ -19,6 +19,9 @@ class MapWidget;
 /// start with that screen).
 QJsonObject windowPlacement(QWidget* w);
 void restoreWindowPlacement(QWidget* w, const QJsonObject& o);
+/// Full screen on its screen, or back as it was (maximized or not): F11 in any window of the GCS
+void toggleFullScreen(QWidget* w);
+void addFullScreenShortcut(QWidget* w);
 
 /**
  * Panels (flight plan, settings, checklist, chat, PFD, ...) can be dragged between tab groups

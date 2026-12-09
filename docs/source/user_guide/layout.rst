@@ -86,6 +86,9 @@ of its own, e.g. for the video or the PFD on another screen. More panels can be 
 split like the other groups of tabs. Closing it (or *Back to the main window* on its tab) puts its panels back where
 the layout file has them.
 
+*F11* (or *Full screen* in the right click menu of a tab) shows a window full screen on its screen, e.g. the video or
+the PFD on a screen of its own, and back as it was. This works for the main window too.
+
 The windows, and the main window, open again on the same screen, at the same place and size (or maximized) at the
 next start, per layout file. When that screen is not connected, they open on the main screen, and go back to their
 screen when it is plugged in (also while the GCS runs). A monitor unplugged while the GCS runs: its windows go to the
