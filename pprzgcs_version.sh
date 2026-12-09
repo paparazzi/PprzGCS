@@ -1,7 +1,7 @@
 #!/bin/sh
 
 
-DEFAULT_VERSION="v1.2.0"
+DEFAULT_VERSION="v1.3.0"
 
 if test -d .git -o -f .git
 then

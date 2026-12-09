@@ -1,3 +1,17 @@
+pprzgcs (1.3.0) jammy; urgency=medium
+
+  * New UI: map rail with movable panel cards, notifications, sunlight and night themes
+  * New panels: ATC, Plots, Energy, Attitude 3D, GPS sky plot, Link status, Swarm
+  * Recording of microphones and cameras during flights
+  * Map: Cyberzoo, ENAC and Dutch drone-restriction layers, wind indicator,
+    height and speed next to the aircraft, off-screen aircraft, smooth waypoint drag
+  * Faster, more compact strips, settings, flight plan and checklist
+  * Alert sounds, speech without Qt TextToSpeech
+  * Depends on qt6-qpa-plugins (fixes start on Ubuntu 22.04)
+  * Build-Depends on qt6-multimedia-dev and libsndfile1-dev
+
+ -- Fabien Bonneval <fabien.bonneval@gmail.com>  Wed, 09 Dec 2026 08:55:37 +0100
+
 pprzgcs (1.2.0) jammy; urgency=medium
 
   * Fix High CPU usage on settings

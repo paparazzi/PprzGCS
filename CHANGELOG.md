@@ -1,6 +1,19 @@
 # Changelog
 
-## NEXT
+## v1.3.0
+Highlights:
++ New UI: a map rail with movable panel cards, notifications (also in the chat), and sunlight and night themes (#40, #62, #68, #72, #102)
++ New panels: ATC (#59), Plots (#60), Energy (#91, #92), Attitude 3D (#89), GPS sky plot (#88), Link status (#71) and Swarm (#43, #96)
++ Recording of microphones and cameras during flights, with a Mark button (#95)
++ Map: Cyberzoo, ENAC and Dutch drone-restriction layers (#86, #90, #100); wind indicator (#48, #94); height and speed next to the aircraft (#67); off-screen aircraft (#74); smooth waypoint drag (#98)
++ Flight strips, settings, flight plan and checklist faster to use with the keyboard and more compact (#39, #45, #46, #47, #53, #64, #66)
++ Alert sounds, and speech without Qt TextToSpeech (#73, #83)
++ Build: Ubuntu 26.04 (#78, #82); `build/pprzgcs` runs without installing (#42); faster builds (#56); install_deps fixes (#101)
++ New build dependencies: `qt6-multimedia-dev` and `libsndfile1-dev` for the recorder (`./build.sh --skip-checks` builds without it); `ffmpeg` recommended to record the cameras. The Debian package now depends on `qt6-qpa-plugins` (#79)
+
+Details:
++ Recorder: microphones and cameras recorded during flights, with a Mark button (#95)
++ Notifications: aircraft messages starting with "Warning:" show as warnings, "Error:" or "Alarm:" as alarms, on the map and in the chat (#102)
 + ATC panel: the bearing and distance can be from any waypoint (click FROM to choose, per aircraft); by default ARP, else HOME
 + ATC panel: the QFE altitude replaced by the GPS height above MSL (hmsl of GPS_INT, GPS_LLA, GPS); a QFE can still be shown by setting the ground pressure as QNH
 + ATC panel: distances in NM (2 decimals) or in m (km from 1000 m), chosen with chips like the altitude reference; a narrow START/RESET TIMER button on two lines, with the time and the distance under each other
