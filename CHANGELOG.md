@@ -6,6 +6,21 @@
 + Monitors plugged in and out while the GCS runs: the windows of an unplugged monitor go to the main screen, and back when it is plugged in again (also windows that opened on the main screen because their screen was not connected); `QT_LOGGING_RULES="windows.debug=true"` shows where the windows go
 + F11 (or Full screen in the right click menu of a tab): a window full screen on its screen and back, for the panel windows, the windows of the layout and the main window; restored full screen at the next start (a Mark key set to F11 is ignored, with a warning)
 + Strips: a panel that can be moved (to another tab group, the map rail or a window on another screen) in the default and swarm layouts, as a tab group of its own without a tab bar (`<tabs bar="auto">`: no tab bar while such a panel is alone in a group, also in a window; right click: Open in a new window), taking the height of its content; in another layout, put the strips in a `<tabs>` of their own. The aircraft selector above the panels shows only when there are no strips in any window. Tab groups with an `id` no longer change the numbers of the others
+
+## v1.3.0
+Highlights:
++ New UI: a map rail with movable panel cards, notifications (also in the chat), and sunlight and night themes (#40, #62, #68, #72, #102)
++ New panels: ATC (#59), Plots (#60), Energy (#91, #92), Attitude 3D (#89), GPS sky plot (#88), Link status (#71) and Swarm (#43, #96)
++ Recording of microphones and cameras during flights, with a Mark button (#95)
++ Map: Cyberzoo, ENAC and Dutch drone-restriction layers (#86, #90, #100); wind indicator (#48, #94); height and speed next to the aircraft (#67); off-screen aircraft (#74); smooth waypoint drag (#98)
++ Flight strips, settings, flight plan and checklist faster to use with the keyboard and more compact (#39, #45, #46, #47, #53, #64, #66)
++ Alert sounds, and speech without Qt TextToSpeech (#73, #83)
++ Build: Ubuntu 26.04 (#78, #82); `build/pprzgcs` runs without installing (#42); faster builds (#56); install_deps fixes (#101)
++ New build dependencies: `qt6-multimedia-dev` and `libsndfile1-dev` for the recorder (`./build.sh --skip-checks` builds without it); `ffmpeg` recommended to record the cameras. The Debian package now depends on `qt6-qpa-plugins` (#79)
+
+Details:
++ Recorder: microphones and cameras recorded during flights, with a Mark button (#95)
++ Notifications: aircraft messages starting with "Warning:" show as warnings, "Error:" or "Alarm:" as alarms, on the map and in the chat (#102)
 + ATC panel: the bearing and distance can be from any waypoint (click FROM to choose, per aircraft); by default ARP, else HOME
 + ATC panel: the QFE altitude replaced by the GPS height above MSL (hmsl of GPS_INT, GPS_LLA, GPS); a QFE can still be shown by setting the ground pressure as QNH
 + ATC panel: distances in NM (2 decimals) or in m (km from 1000 m), chosen with chips like the altitude reference; a narrow START/RESET TIMER button on two lines, with the time and the distance under each other
