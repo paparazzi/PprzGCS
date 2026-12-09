@@ -21,6 +21,15 @@ Pfd::Pfd(QWidget *parent) : QWidget(parent), current_ac("")
     setMinimumSize(minimumSizeHint());     // the tapes and the horizon need room (also in a splitter)
     setProperty("keeps_aspect", true);     // in a card over the map: its height follows its width
     connect(DispatcherUi::get(), &DispatcherUi::ac_selected, this, &Pfd::changeCurrentAC);
+    // a removed aircraft (died, rebooted, removed): not its last attitude as if still valid
+    connect(DispatcherUi::get(), &DispatcherUi::ac_deleted, this, [=,this](QString id) {
+        eulers.erase(id);
+        direct_attitude.erase(id);
+        if(id == current_ac) {
+            current_ac = "";
+            update();
+        }
+    });
     connect(PprzDispatcher::get(), &PprzDispatcher::flight_param, this, &Pfd::updateEulers);
 
     // The attitude straight from the telemetry: at its own rate, instead of the rate of the

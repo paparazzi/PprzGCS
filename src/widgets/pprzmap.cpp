@@ -126,6 +126,13 @@ void PprzMap::changeCurrentAC(QString id) {
         }
 
         ui->reference_combobox->setCurrentText(current_txt);
+    } else if(!AircraftManager::get()->aircraftExists(current_ac)) {
+        // no aircraft any more (e.g. the last one removed): no waypoints to measure from
+        current_ac = "";
+        while(ui->reference_combobox->count() > 2) {
+            ui->reference_combobox->removeItem(2);
+        }
+        combo_indexes.clear();
     }
 }
 
@@ -144,7 +151,8 @@ void PprzMap::handleMouseMove(QPointF scenePos) {
     } else if (ui->reference_combobox->currentIndex() == 1) {
         auto txt = pt.toString(true);
         ui->pos_label->setText(txt);
-    } else {
+    } else if(AircraftManager::get()->aircraftExists(current_ac)) {
+        // (in a mouse event: an exception here would not be caught)
         auto wps = AircraftManager::get()->getAircraft(current_ac)->getFlightPlan()->getWaypoints();
         for(auto ref_wp: std::as_const(wps)) {
             if(ref_wp->getName() == ui->reference_combobox->currentText()) {
