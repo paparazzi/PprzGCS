@@ -126,11 +126,14 @@ void AircraftManager::removeAircraft(QString ac_id) {
         auto ac = aircrafts[ac_id];
         aircrafts.remove(ac_id);
 
-        QString ac_selected = "";
-        if(aircrafts.size() > 0) {
-            ac_selected = aircrafts.firstKey();
+        // another one selected only when it was the selected one (not for the removal of another)
+        if(DispatcherUi::get()->getSelectedAcId() == ac_id) {
+            QString ac_selected = "";
+            if(aircrafts.size() > 0) {
+                ac_selected = aircrafts.firstKey();
+            }
+            emit DispatcherUi::get()->ac_selected(ac_selected);
         }
-        emit DispatcherUi::get()->ac_selected(ac_selected);
 
         ac->deleteLater();
 
