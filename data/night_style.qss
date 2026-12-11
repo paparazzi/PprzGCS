@@ -9,6 +9,11 @@ QMenuBar, QMenu, QStatusBar {
     background-color: #15181d;
     color: #e6e8eb;
 }
+/* on the status bar, the labels (e.g. the link of the selected aircraft, empty without one), the
+   recorder rows and the size grip: no box of the QWidget background */
+QStatusBar QLabel, QStatusBar QSizeGrip, QStatusBar QWidget#recorder_row {
+    background: transparent;
+}
 QMenuBar::item:selected, QMenu::item:selected {
     background-color: #2d4a7a;
 }

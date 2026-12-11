@@ -171,6 +171,7 @@ void AudioRecorderStatus::onStatus(AudioStatus s, bool local) {
 
 void AudioRecorderStatus::makeView(Recorder& r) {
     r.box = new QWidget(this);
+    r.box->setObjectName("recorder_row");     // (no background of its own in the style sheets)
     r.box->setCursor(Qt::PointingHandCursor);
     r.box->setProperty("recorder", r.status.name);
     r.box->installEventFilter(this);
