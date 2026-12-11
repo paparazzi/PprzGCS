@@ -3121,6 +3121,12 @@ void MapWidget::addRailPanel(QString id, QWidget* widget, QString title, QString
     connect(button, &LockButton::dragStarted, this, [=,this]() {
         PanelManager::get()->startDrag(id, button, button->grab());
     });
+    // or right click: in a window of its own (e.g. for another screen), or in a tab group
+    button->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(button, &QWidget::customContextMenuRequested, this, [=](QPoint p) {
+        QPoint global = button->mapToGlobal(p);
+        PanelManager::get()->panelMenu(id, nullptr, global);
+    });
     fitRailCards();
 }
 

@@ -215,14 +215,26 @@ void ListContainer::removeAC(QString ac_id) {
 
 /**
  * In a vertical splitter (e.g. the strips above the flight plan), take the height of the
- * content (at most 60 % of the splitter) and give the rest to the other widgets.
+ * content (at most 60 % of the splitter) and give the rest to the other widgets. Also in a
+ * tab group of their own (the strips as a panel that can be moved), with its tab bar.
  */
 void ListContainer::fitInSplitter() {
-    auto splitter = qobject_cast<QSplitter*>(parentWidget());
+    QWidget* item = this;
+    while(item->parentWidget() != nullptr && !item->isWindow() &&
+          qobject_cast<QSplitter*>(item->parentWidget()) == nullptr) {
+        item = item->parentWidget();
+        auto tabs = qobject_cast<QTabWidget*>(item);
+        if(tabs != nullptr && tabs->count() != 1) {
+            return;     // with other panels: the size of the group is the user's
+        }
+    }
+    auto splitter = qobject_cast<QSplitter*>(item->parentWidget());
     if(splitter == nullptr || splitter->orientation() != Qt::Vertical || splitter->count() < 2) {
         return;
     }
-    int idx = splitter->indexOf(this);
+    // the tab bar above the strips
+    int extra = item != this ? qMax(0, item->height() - height()) : 0;
+    int idx = splitter->indexOf(item);
     auto sizes = splitter->sizes();
     int total = 0;
     for(auto s: sizes) {
@@ -232,8 +244,9 @@ void ListContainer::fitInSplitter() {
         return;
     }
     fitted_height = widget()->sizeHint().height();
-    int content = fitted_height + 2 * frameWidth();
-    int wanted = qBound(minimumSizeHint().height(), content, qMax(minimumSizeHint().height(), total * 6 / 10));
+    int content = fitted_height + 2 * frameWidth() + extra;
+    int minimum = minimumSizeHint().height() + extra;
+    int wanted = qBound(minimum, content, qMax(minimum, total * 6 / 10));
     int others = total - sizes[idx];
     int rest = total - wanted;
     for(int i=0; i<sizes.size(); i++) {

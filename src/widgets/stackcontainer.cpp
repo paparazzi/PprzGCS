@@ -2,6 +2,7 @@
 #include "dispatcher_ui.h"
 #include "AircraftManager.h"
 #include <QLabel>
+#include <QApplication>
 #include "listcontainer.h"
 
 StackContainer::StackContainer(std::function<QWidget*(QString, QWidget*)> constructor,
@@ -90,9 +91,14 @@ void StackContainer::removeAC(QString ac_id) {
 
 /**
  * The aircraft are selected in the strips: the selector above the panel only shows when there
- * are no strips in the window and there is more than one aircraft.
+ * are no strips (in any window, also on the map rail) and there is more than one aircraft.
  */
 void StackContainer::updateSelectorVisibility() {
-    bool has_strips = window() && !window()->findChildren<ListContainer*>().isEmpty();
+    bool has_strips = false;
+    for(auto w: QApplication::topLevelWidgets()) {
+        if(!w->findChildren<ListContainer*>().isEmpty()) {
+            has_strips = true;
+        }
+    }
     ac_selector->setVisible(!has_strips && viewers_widgets.size() > 1);
 }

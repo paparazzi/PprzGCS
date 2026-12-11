@@ -56,7 +56,9 @@ Widgets can be grouped as tabs:
 .. code-block:: xml
 
     <rows>
-        <widget name="strips" container="list"/>
+        <tabs id="strips_tabs" bar="auto">
+            <widget name="strips" title="Strips" container="list"/>
+        </tabs>
         <tabs>
             <widget name="flightplan" title="Flight plan"/>
             <widget name="settings" title="Settings"/>
@@ -65,7 +67,76 @@ Widgets can be grouped as tabs:
 
 The tabs, and the buttons on the left of the map, can be dragged: to another group of tabs, below a group (a new
 group), to the bottom of the map, or to the map rail. The arrangement is restored at the next start;
-*File > Reset panels* goes back to the layout file.
+*File > Reset panels* goes back to the layout file. A widget outside ``tabs`` (e.g. the strips as a ``widget`` of
+``rows``) stays where it is: in a tab group of its own, like the strips above, it can be moved too. In a group of
+their own the strips take the height of their content, the rest goes to the widgets below.
+
+``bar="auto"`` hides the tab bar above its panels while one is alone in a group, also in a group or a window it was
+moved to (the bar shows when another panel is dropped in): the panel is then moved with its right click menu.
+
+The right click menu of a tab, of a button of the rail or of a panel without a tab bar moves the panel as dragging it
+does: *Move to* the map rail, the bottom of the map or another group (also an empty one, named after the panels the
+layout file has there), *Open in a new window* or *Back to the main window*.
+
+Give the groups an ``id``: the panels moved by the user are saved per group, and the groups without one are numbered
+in their order in the file (adding one before them would give them other numbers).
+
+Several screens
+---------------
+
+Drop a tab or a rail button outside the GCS (or right click it: *Open in a new window*) and the panel gets a window
+of its own, e.g. for the video or the PFD on another screen. More panels can be dropped in that window, and it can be
+split like the other groups of tabs. Closing it (or *Back to the main window* on its tab) puts its panels back where
+the layout file has them.
+
+*F11* (or *Full screen* in the right click menu of a tab) shows a window full screen on its screen, e.g. the video or
+the PFD on a screen of its own, and back as it was. This works for the main window too.
+*Always on top* (in the same menu, in a window other than the main one) keeps that window above the others, e.g. the
+PFD over another application; it is restored at the next start.
+
+The windows, and the main window, open again on the same screen, at the same place and size (or maximized) at the
+next start, per layout file. When that screen is not connected, they open on the main screen, and go back to their
+screen when it is plugged in (also while the GCS runs). A monitor unplugged while the GCS runs: its windows go to the
+main screen, and back when it is plugged in again.
+
+To see where the windows go, and the names of the screens: ``QT_LOGGING_RULES="windows.debug=true" pprzgcs``.
+
+The layout file can also have windows of its own, next to the main element of ``layout``:
+
+.. code-block:: xml
+
+    <layout width="1600" height="1000">
+      <columns>
+        ...
+      </columns>
+      <window id="screen2" title="Video and PFD" screen="HDMI-1" maximized="true">
+        <tabs id="screen2_tabs">
+          <widget name="video" title="Video"/>
+          <widget name="PFD" title="PFD"/>
+        </tabs>
+      </window>
+    </layout>
+
+A ``window`` has one child, like ``layout``: ``rows``, ``columns``, ``tabs`` or ``widget``. Its attributes:
+
+- ``id``: saves where the user moved it (by default its number in the file). Give its ``tabs`` an ``id`` too, so
+  panels moved there are found again when windows are added to the file.
+- ``title``: in its title bar and in *File > Windows* (by default its id).
+- ``screen``: the name of the screen (``HDMI-1``, ``DP-2``, ... as listed by ``xrandr``), or its number (``0`` is
+  the first one). When it is not connected the window opens on the main screen, and the names of the screens are
+  printed in the terminal. By default the main screen.
+- ``width``, ``height`` (800 x 600 by default), and ``x``, ``y`` on its screen (centered by default).
+- ``maximized`` or ``fullscreen``: ``true``.
+- ``ontop``: ``true`` keeps it above the other windows (*Always on top*).
+
+Panels can be dragged to and from these windows like the other tab groups. Once the user moves or resizes one, it
+opens there at the next start; *File > Reset panels* puts it back where the layout file has it. Closing one hides
+it: *File > Windows* shows it again.
+
+.. note::
+    On Wayland the windows cannot place themselves: the compositor chooses where they open (a ``fullscreen``
+    window does go to its screen). To have them back on their screen, start the GCS under XWayland:
+    ``QT_QPA_PLATFORM=xcb pprzgcs``.
 
 
 Containers
