@@ -84,6 +84,7 @@ private:
     QLabel* block_label;
     QLabel* block_icon;
 
+    QPushButton* bat_cell;
     QLabel* bat_label;
     int bat_nb_cells = 3;       // BAT_NB_CELLS, else 3
 
