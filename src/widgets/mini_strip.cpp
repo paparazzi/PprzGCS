@@ -155,7 +155,7 @@ MiniStrip::MiniStrip(QString ac_id, QWidget *parent) : QWidget(parent),
     row2->setVerticalSpacing(0);
 
     QLabel* bat_caption;
-    auto bat_cell = makeCell(bat_caption, bat_label, true);
+    bat_cell = makeCell(bat_caption, bat_label, true);
     bat_caption->setText("Battery");
     bat_cell->setFocusPolicy(Qt::NoFocus);
     // BAT_NB_CELLS, else 3 cells: the default on board and in the server
@@ -727,6 +727,12 @@ void MiniStrip::setCompact(bool c) {
             cell->setProperty("full_height", cell->minimumHeight());
         }
         cell->setMinimumHeight(compact ? 0 : cell->property("full_height").toInt());
+    }
+    // compact, the values and the AP mode are small: a click anywhere on the strip only selects
+    // the aircraft (and expands its strip), it does not switch what a value shows by accident.
+    // The kill button stays: it asks first.
+    for(QWidget* w: QList<QWidget*>{time_button, ap_mode_button, bat_cell, alt_button, speed_button}) {
+        w->setAttribute(Qt::WA_TransparentForMouseEvents, compact);
     }
     int i = 0;
     for(auto icon: {link_icon, gps_icon, rc_icon, imu_icon}) {
