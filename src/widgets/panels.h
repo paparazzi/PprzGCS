@@ -107,6 +107,7 @@ private:
     PanelTabs* tabsById(QString id);
     QString groupName(PanelTabs* tabs);
     PanelTabs* createSplitBelow(PanelTabs* above, QString id = QString());
+    bool layoutFileMoved(const QString& id, const QJsonObject& saved);
 
     struct Panel {
         QPointer<QWidget> widget;

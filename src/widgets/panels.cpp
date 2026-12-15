@@ -359,7 +359,8 @@ void PanelManager::save() {
         } else if(it->location == "rail" && _map) {
             index = _map->railIndexOf(it->widget);
         }
-        QJsonObject o{{"in", it->location}, {"index", index}};
+        // where the layout file has it: when the file changes, the file wins for this panel
+        QJsonObject o{{"in", it->location}, {"index", index}, {"from", it->initial_location}};
         if(it->rail_size.isValid()) {
             o["w"] = it->rail_size.width();
             o["h"] = it->rail_size.height();
@@ -385,7 +386,7 @@ void PanelManager::save() {
             js_layout_windows[lw.window->id()] = lw.place;
         }
     }
-    QJsonObject root{{"version", 2}, {"windows", js_windows}, {"layout_windows", js_layout_windows},
+    QJsonObject root{{"version", 3}, {"windows", js_windows}, {"layout_windows", js_layout_windows},
                      {"splits", js_splits}, {"panels", js_panels}};
     QSettings settings(appConfig()->value("SETTINGS_PATH").toString(), QSettings::IniFormat);
     settings.setValue("panels/" + layout_name, QString(QJsonDocument(root).toJson(QJsonDocument::Compact)));
@@ -446,7 +447,7 @@ void PanelManager::restore() {
     std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) {return a.index < b.index;});
     // where they were, and in the same order (a panel already in its group is moved in it)
     for(auto &item: items) {
-        if(!contains(item.id)) {
+        if(!contains(item.id) || layoutFileMoved(item.id, js_panels[item.id].toObject())) {
             continue;
         }
         if(item.in == "rail") {
@@ -475,6 +476,25 @@ void PanelManager::restore() {
     }
     restoring = false;
     cleanupEmptySplits();
+}
+
+/// The layout file has put this panel somewhere else since it was saved: its place in the file wins.
+/// Saved before version 3 (no "from"): only when the file puts it in one of its windows.
+bool PanelManager::layoutFileMoved(const QString& id, const QJsonObject& saved) {
+    auto &p = panels[id];
+    if(saved.contains("from")) {
+        return saved["from"].toString() != p.initial_location;
+    }
+    auto tabs = tabsById(p.initial_location);
+    if(!tabs || saved["in"].toString() == p.initial_location) {
+        return false;
+    }
+    for(auto &lw: layout_windows) {
+        if(lw.window && lw.window == tabs->window()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Back to the layout file's arrangement.
