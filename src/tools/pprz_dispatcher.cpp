@@ -85,7 +85,7 @@ void PprzDispatcher::setToolbox(PprzToolbox* toolbox) {
             uint8_t wp_id = 0;
             msg.getField("ac_id", id);
             msg.getField("wp_id", wp_id);
-            if(AircraftManager::get()->aircraftExists(id) && wp_id != 0) {
+            if(AircraftManager::get()->isLoaded(id) && wp_id != 0) {
                 emit(waypoint_moved(msg));
             }
     });
@@ -97,7 +97,7 @@ void PprzDispatcher::setToolbox(PprzToolbox* toolbox) {
             QString id;
             msg.getField("ac_id", id);
 
-            if(AircraftManager::get()->aircraftExists(id)) {
+            if(AircraftManager::get()->isLoaded(id)) {
                 AircraftManager::get()->removeAircraft(id);
             }
         }
@@ -118,7 +118,7 @@ void PprzDispatcher::setToolbox(PprzToolbox* toolbox) {
             // after the other handlers of this message (e.g. the chat notice)
             settings_after_reload.insert(id);
             QTimer::singleShot(0, this, [=,this]() {reloadAircraft(id);});
-        }
+        }, true     // (also a hidden one: as it is when shown again)
     );
 
     bindDeftoSignal("AP_STATUS", &PprzDispatcher::ap_status);
@@ -191,12 +191,16 @@ void PprzDispatcher::bindDeftoSignal(QString const &name, sig_ptr_t sig) {
             QString id;
             msg.getField("ac_id", id);
 
-            if(AircraftManager::get()->aircraftExists(id)) {
-                // the server is alive: only from its messages on the aircraft, not from the other
-                // agents sending as "ground" (e.g. FLIGHT_PARAM of "GCS", the RTK base station)
-                if(sender == "ground") {
-                    time_msg_server = QDateTime::currentMSecsSinceEpoch();
-                }
+            bool hidden = AircraftManager::get()->isHidden(id);
+            // the server is alive: only from its messages on the aircraft (also the hidden ones), not
+            // from the other agents sending as "ground" (e.g. FLIGHT_PARAM of "GCS", the RTK base station)
+            if((hidden || AircraftManager::get()->aircraftExists(id)) && sender == "ground") {
+                time_msg_server = QDateTime::currentMSecsSinceEpoch();
+            }
+            if(hidden) {
+                // only its status: up to date when shown again
+                AircraftManager::get()->getAircraft(id)->getStatus()->updateMessage(msg);
+            } else if(AircraftManager::get()->aircraftExists(id)) {
                 if(DispatcherUi::get()->getSelectedAcId() == "") {
                     emit(DispatcherUi::get()->ac_selected(QString(id)));
                 }
@@ -237,7 +241,7 @@ void PprzDispatcher::requestAircrafts() {
         msg.getField("ac_list", ac_list);
         for(QString id: ac_list.split(",")) {
             if(id == "") {continue;}
-            if(!AircraftManager::get()->aircraftExists(id)) {
+            if(!AircraftManager::get()->isLoaded(id)) {
                 requestConfig(id);
             } else {
                 qDebug() << id << " already exists.";
@@ -246,16 +250,25 @@ void PprzDispatcher::requestAircrafts() {
     });
 }
 
+/// the messages of the hidden aircraft not given (see AircraftManager::setHidden)
+static pprzlink::messageCallback_t withoutHidden(pprzlink::messageCallback_t cb) {
+    return [cb](QString sender, pprzlink::Message msg) {
+        if(!AircraftManager::get()->fromHidden(sender, msg)) {
+            cb(sender, msg);
+        }
+    };
+}
+
 long PprzDispatcher::bind(QString msg_name, pprzlink::messageCallback_t cb) {
-    long ret = bindGuarded(link, dict->getDefinition(msg_name), nullptr, cb);
+    long ret = bindGuarded(link, dict->getDefinition(msg_name), nullptr, withoutHidden(cb));
     _bindIds.append(ret);
     return ret;
 }
 
-long PprzDispatcher::bind(QString msg_name, QObject* context, pprzlink::messageCallback_t cb) {
+long PprzDispatcher::bind(QString msg_name, QObject* context, pprzlink::messageCallback_t cb, bool hidden_too) {
     try
     {
-         long ret = bindGuarded(link, dict->getDefinition(msg_name), context, cb);
+         long ret = bindGuarded(link, dict->getDefinition(msg_name), context, hidden_too ? cb : withoutHidden(cb));
         _bindIds.append(ret);
         return ret;
     }
@@ -275,15 +288,15 @@ bool PprzDispatcher::hasMessage(QString msg_name) {
     }
 }
 
-long PprzDispatcher::bindOptional(QString msg_name, QObject* context, pprzlink::messageCallback_t cb) {
+long PprzDispatcher::bindOptional(QString msg_name, QObject* context, pprzlink::messageCallback_t cb, bool hidden_too) {
     if(!hasMessage(msg_name)) {
         return -1;
     }
-    return bind(msg_name, context, cb);
+    return bind(msg_name, context, cb, hidden_too);
 }
 
 void PprzDispatcher::reloadAircraft(QString id) {
-    if(!AircraftManager::get()->aircraftExists(id)) {
+    if(!AircraftManager::get()->isLoaded(id)) {
         return;
     }
     if(DispatcherUi::get()->getSelectedAcId() == id) {
