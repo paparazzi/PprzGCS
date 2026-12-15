@@ -18,11 +18,15 @@ class PprzMain : public QMainWindow
 
 public:
     explicit PprzMain(QWidget *parent = nullptr);
+    ~PprzMain();
     static LaunchTypes launch_type;
     static int const EXIT_CODE_REBOOT = -123456;
     void setupUi(int width, int height, QWidget* centralWidget);
 
     void setServerStatus(bool active);
+    /// Back on the screen, at the place and size of the last time with this layout (then saved
+    /// when moved or resized)
+    void restorePlacement(QString layout_name);
 
 signals:
     void ready();
@@ -32,8 +36,13 @@ protected:
     // the menu bar is also the title bar (no window frame): move, maximize and resize
     bool eventFilter(QObject* obj, QEvent* event) override;
     void changeEvent(QEvent* event) override;
+    void moveEvent(QMoveEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
+    void savePlacement();
+    QString placement_key;
+    QTimer* placement_timer = nullptr;
     void setupTitleBar();
     Qt::Edges edgesAt(QPoint global_pos);
     QToolButton* max_button = nullptr;

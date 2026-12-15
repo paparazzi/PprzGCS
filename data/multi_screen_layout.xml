@@ -1,0 +1,56 @@
+<gcsconf>
+    <window width="1600" height="1000">
+      <columns>
+        <widget name="map2d" size="800">
+          <configure>
+            <columnLeft>
+                <widget name="layers" icon="rail_layers.svg" title="Map layers"/>
+                <widget name="gps_classic_viewer" icon="rail_gps.svg" title="GPS"/>
+                <widget name="chat" icon="rail_chat.svg" title="Chat"/>
+                <widget name="link_status" icon="rail_link.svg" title="Link status"/>
+                <widget name="plotter" icon="rail_plotter.svg" title="Plots">
+                    <configure>
+                        <plot preset="battery"/>
+                    </configure>
+                </widget>
+                <widget name="atc" icon="rail_atc.svg" title="ATC"/>
+                <widget name="energy" icon="rail_energy.svg" title="Energy"/>
+                <widget name="attitude3d" icon="rail_attitude3d.svg" title="Attitude 3D"/>
+            </columnLeft>
+          </configure>
+        </widget>
+        <rows size="300" id="right_pane">
+            <tabs id="strips_tabs" bar="auto">
+                <widget name="strips" title="Strips" container="list" alt="commands"/>
+            </tabs>
+            <tabs size="30">
+                <widget name="flightplan" title="Flight plan"/>
+                <widget name="settings" title="Settings"/>
+                <widget name="checklist" title="Checklist"/>
+            </tabs>
+        </rows>
+      </columns>
+    </window>
+    <!-- a second window, maximized on the second screen (on the main screen while there is none):
+         the video above the PFD; panels can be dragged between the windows -->
+    <window id="screen2" title="Video and PFD" screen="1" maximized="true">
+      <rows>
+        <tabs id="screen2_video" bar="auto" size="600">
+          <widget name="video" title="Video">
+            <configure source="udp://:5600"/>
+          </widget>
+        </tabs>
+        <tabs id="screen2_pfd" bar="auto" size="400">
+          <widget name="PFD" title="PFD"/>
+        </tabs>
+      </rows>
+    </window>
+    <speech locale="en_GB">
+        <message name="ground:FLIGHT_PARAM:agl" text="{AC} altitude, {value} meters AGL" timeout="20" expire="10" priority="1"/>
+        <!--message name="ground:FLIGHT_PARAM:airspeed" text="airspeed.. {value} meters per second" timeout="20" expire="10" priority="0"/-->
+        <message name="ground:AP_STATUS:ap_mode" text="mode {value}" timeout="0" expire="20" priority="2" onChange="true"/>
+        <message name="ground:NAV_STATUS:cur_block" text="block {value}" timeout="0" expire="10" priority="0" onChange="true" postprocessing="block"/>
+        
+    </speech>
+    
+</gcsconf>
