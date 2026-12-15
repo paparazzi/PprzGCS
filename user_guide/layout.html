@@ -48,6 +48,7 @@
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Layout</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#general-layout">General Layout</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#tabs">Tabs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#several-screens">Several screens</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#containers">Containers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#configure">Configure</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#map">Map</a></li>
@@ -98,7 +99,13 @@
 </div>
 <section id="general-layout">
 <h2>General Layout<a class="headerlink" href="#general-layout" title="Permalink to this heading"></a></h2>
-<p>The layout file is an XML file with the root tag being <code class="docutils literal notranslate"><span class="pre">layout</span></code>.</p>
+<p>The layout file is an XML file with the root tag <code class="docutils literal notranslate"><span class="pre">gcsconf</span></code>. Its <code class="docutils literal notranslate"><span class="pre">window</span></code> elements are the windows of the GCS: the
+first one is the main window, the others are windows next to it (see <a class="reference internal" href="#several-screens">Several screens</a>). Each has one child:
+<code class="docutils literal notranslate"><span class="pre">rows</span></code>, <code class="docutils literal notranslate"><span class="pre">columns</span></code>, <code class="docutils literal notranslate"><span class="pre">tabs</span></code> or <code class="docutils literal notranslate"><span class="pre">widget</span></code>. The main window has a <code class="docutils literal notranslate"><span class="pre">width</span></code> and a <code class="docutils literal notranslate"><span class="pre">height</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Layout files of PprzGCS 1.3 and before have a <code class="docutils literal notranslate"><span class="pre">layout</span></code> element for the main window: it is read as a <code class="docutils literal notranslate"><span class="pre">window</span></code>.</p>
+</div>
 <p>The widgets can be organized in <code class="docutils literal notranslate"><span class="pre">columns</span></code> or <code class="docutils literal notranslate"><span class="pre">rows</span></code> recursively. This will create the needed layout with splitters between each widget (so they can be resized).</p>
 <p>Widgets are instanciated with the <code class="docutils literal notranslate"><span class="pre">widget</span></code> tag. The <code class="docutils literal notranslate"><span class="pre">name</span></code> attribute define which widget is instanciated.</p>
 <div class="admonition note">
@@ -106,7 +113,7 @@
 <p><code class="docutils literal notranslate"><span class="pre">columns</span></code>, <code class="docutils literal notranslate"><span class="pre">rows</span></code> and <code class="docutils literal notranslate"><span class="pre">widget</span></code> can have a <code class="docutils literal notranslate"><span class="pre">size</span></code> attribute. This is a hint that may be overrided by widgets policies.</p>
 </div>
 <p>This example of layout features a map on the left, with <em>strips</em> and <em>commands</em> widgets at its right, organized in rows.</p>
-<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;layout</span><span class="w"> </span><span class="na">width=</span><span class="s">&quot;1000&quot;</span><span class="w"> </span><span class="na">height=</span><span class="s">&quot;800&quot;</span><span class="nt">&gt;</span>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;window</span><span class="w"> </span><span class="na">width=</span><span class="s">&quot;1000&quot;</span><span class="w"> </span><span class="na">height=</span><span class="s">&quot;800&quot;</span><span class="nt">&gt;</span>
 <span class="w">  </span><span class="nt">&lt;columns&gt;</span>
 <span class="w">    </span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;map2d&quot;</span><span class="w"> </span><span class="na">size=</span><span class="s">&quot;800&quot;</span><span class="nt">/&gt;</span>
 <span class="w">    </span><span class="nt">&lt;rows&gt;</span>
@@ -114,7 +121,7 @@
 <span class="w">        </span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;commands&quot;</span><span class="w"> </span><span class="na">icon=</span><span class="s">&quot;nav.svg&quot;</span><span class="nt">/&gt;</span>
 <span class="w">    </span><span class="nt">&lt;/rows&gt;</span>
 <span class="w">  </span><span class="nt">&lt;/columns&gt;</span>
-<span class="nt">&lt;/layout&gt;</span>
+<span class="nt">&lt;/window&gt;</span>
 </pre></div>
 </div>
 <figure class="align-default" id="id1">
@@ -128,7 +135,9 @@
 <span id="layout-tabs"></span><h2>Tabs<a class="headerlink" href="#tabs" title="Permalink to this heading"></a></h2>
 <p>Widgets can be grouped as tabs:</p>
 <div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;rows&gt;</span>
-<span class="w">    </span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;strips&quot;</span><span class="w"> </span><span class="na">container=</span><span class="s">&quot;list&quot;</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;tabs</span><span class="w"> </span><span class="na">id=</span><span class="s">&quot;strips_tabs&quot;</span><span class="w"> </span><span class="na">bar=</span><span class="s">&quot;auto&quot;</span><span class="nt">&gt;</span>
+<span class="w">        </span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;strips&quot;</span><span class="w"> </span><span class="na">title=</span><span class="s">&quot;Strips&quot;</span><span class="w"> </span><span class="na">container=</span><span class="s">&quot;list&quot;</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/tabs&gt;</span>
 <span class="w">    </span><span class="nt">&lt;tabs&gt;</span>
 <span class="w">        </span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;flightplan&quot;</span><span class="w"> </span><span class="na">title=</span><span class="s">&quot;Flight plan&quot;</span><span class="nt">/&gt;</span>
 <span class="w">        </span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;settings&quot;</span><span class="w"> </span><span class="na">title=</span><span class="s">&quot;Settings&quot;</span><span class="nt">/&gt;</span>
@@ -138,7 +147,76 @@
 </div>
 <p>The tabs, and the buttons on the left of the map, can be dragged: to another group of tabs, below a group (a new
 group), to the bottom of the map, or to the map rail. The arrangement is restored at the next start;
-<em>File &gt; Reset panels</em> goes back to the layout file.</p>
+<em>File &gt; Reset panels</em> goes back to the layout file. A widget outside <code class="docutils literal notranslate"><span class="pre">tabs</span></code> (e.g. the strips as a <code class="docutils literal notranslate"><span class="pre">widget</span></code> of
+<code class="docutils literal notranslate"><span class="pre">rows</span></code>) stays where it is: in a tab group of its own, like the strips above, it can be moved too. In a group of
+their own the strips take the height of their content, the rest goes to the widgets below.</p>
+<p><code class="docutils literal notranslate"><span class="pre">bar=&quot;auto&quot;</span></code> hides the tab bar above its panels while one is alone in a group, also in a group or a window it was
+moved to (the bar shows when another panel is dropped in): the panel is then moved with its right click menu.</p>
+<p>The right click menu of a tab, of a button of the rail or of a panel without a tab bar moves the panel as dragging it
+does: <em>Move to</em> the map rail, the bottom of the map or another group (also an empty one, named after the panels the
+layout file has there), <em>Open in a new window</em> or <em>Back to the main window</em>.</p>
+<p>Give the groups an <code class="docutils literal notranslate"><span class="pre">id</span></code>: the panels moved by the user are saved per group, and the groups without one are numbered
+in their order in the file (adding one before them would give them other numbers).</p>
+</section>
+<section id="several-screens">
+<h2>Several screens<a class="headerlink" href="#several-screens" title="Permalink to this heading"></a></h2>
+<p>Drop a tab or a rail button outside the GCS (or right click it: <em>Open in a new window</em>) and the panel gets a window
+of its own, e.g. for the video or the PFD on another screen. More panels can be dropped in that window, and it can be
+split like the other groups of tabs. Closing it (or <em>Back to the main window</em> on its tab) puts its panels back where
+the layout file has them.</p>
+<p><em>F11</em> (or <em>Full screen</em> in the right click menu of a tab) shows a window full screen on its screen, e.g. the video or
+the PFD on a screen of its own, and back as it was. This works for the main window too.
+<em>Always on top</em> (in the same menu, in a window other than the main one) keeps that window above the others, e.g. the
+PFD over another application; it is restored at the next start.</p>
+<p>The windows, and the main window, open again on the same screen, at the same place and size (or maximized) at the
+next start, per layout file. When that screen is not connected, they open on the main screen, and go back to their
+screen when it is plugged in (also while the GCS runs). A monitor unplugged while the GCS runs: its windows go to the
+main screen, and back when it is plugged in again.</p>
+<p>To see where the windows go, and the names of the screens: <code class="docutils literal notranslate"><span class="pre">QT_LOGGING_RULES=&quot;windows.debug=true&quot;</span> <span class="pre">pprzgcs</span></code>.</p>
+<p>The layout file can also have windows of its own: the <code class="docutils literal notranslate"><span class="pre">window</span></code> elements after the main one.
+<code class="docutils literal notranslate"><span class="pre">multi_screen_layout.xml</span></code> (in <em>File &gt; Edit settings &gt; General &gt; Layout</em>) is an example, with the video above the PFD
+maximized on the second screen:</p>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;gcsconf&gt;</span>
+<span class="w">  </span><span class="nt">&lt;window</span><span class="w"> </span><span class="na">width=</span><span class="s">&quot;1600&quot;</span><span class="w"> </span><span class="na">height=</span><span class="s">&quot;1000&quot;</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;columns&gt;</span>
+<span class="w">      </span>...
+<span class="w">    </span><span class="nt">&lt;/columns&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/window&gt;</span>
+<span class="w">  </span><span class="nt">&lt;window</span><span class="w"> </span><span class="na">id=</span><span class="s">&quot;screen2&quot;</span><span class="w"> </span><span class="na">title=</span><span class="s">&quot;Video and PFD&quot;</span><span class="w"> </span><span class="na">screen=</span><span class="s">&quot;1&quot;</span><span class="w"> </span><span class="na">maximized=</span><span class="s">&quot;true&quot;</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;rows&gt;</span>
+<span class="w">      </span><span class="nt">&lt;tabs</span><span class="w"> </span><span class="na">id=</span><span class="s">&quot;screen2_video&quot;</span><span class="w"> </span><span class="na">bar=</span><span class="s">&quot;auto&quot;</span><span class="nt">&gt;</span>
+<span class="w">        </span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;video&quot;</span><span class="w"> </span><span class="na">title=</span><span class="s">&quot;Video&quot;</span><span class="nt">/&gt;</span>
+<span class="w">      </span><span class="nt">&lt;/tabs&gt;</span>
+<span class="w">      </span><span class="nt">&lt;tabs</span><span class="w"> </span><span class="na">id=</span><span class="s">&quot;screen2_pfd&quot;</span><span class="w"> </span><span class="na">bar=</span><span class="s">&quot;auto&quot;</span><span class="nt">&gt;</span>
+<span class="w">        </span><span class="nt">&lt;widget</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;PFD&quot;</span><span class="w"> </span><span class="na">title=</span><span class="s">&quot;PFD&quot;</span><span class="nt">/&gt;</span>
+<span class="w">      </span><span class="nt">&lt;/tabs&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/rows&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/window&gt;</span>
+<span class="nt">&lt;/gcsconf&gt;</span>
+</pre></div>
+</div>
+<p>Like the main window, such a <code class="docutils literal notranslate"><span class="pre">window</span></code> has one child: <code class="docutils literal notranslate"><span class="pre">rows</span></code>, <code class="docutils literal notranslate"><span class="pre">columns</span></code>, <code class="docutils literal notranslate"><span class="pre">tabs</span></code> or <code class="docutils literal notranslate"><span class="pre">widget</span></code>. Its attributes:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code>: saves where the user moved it (by default its number in the file). Give its <code class="docutils literal notranslate"><span class="pre">tabs</span></code> an <code class="docutils literal notranslate"><span class="pre">id</span></code> too, so
+panels moved there are found again when windows are added to the file.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">title</span></code>: in its title bar and in <em>File &gt; Windows</em> (by default its id).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">screen</span></code>: the name of the screen (<code class="docutils literal notranslate"><span class="pre">HDMI-1</span></code>, <code class="docutils literal notranslate"><span class="pre">DP-2</span></code>, … as listed by <code class="docutils literal notranslate"><span class="pre">xrandr</span></code>), or its number (<code class="docutils literal notranslate"><span class="pre">0</span></code> is
+the first one). When it is not connected the window opens on the main screen, and the names of the screens are
+printed in the terminal. By default the main screen.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">width</span></code>, <code class="docutils literal notranslate"><span class="pre">height</span></code> (800 x 600 by default), and <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code> on its screen (centered by default).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">maximized</span></code> or <code class="docutils literal notranslate"><span class="pre">fullscreen</span></code>: <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ontop</span></code>: <code class="docutils literal notranslate"><span class="pre">true</span></code> keeps it above the other windows (<em>Always on top</em>).</p></li>
+</ul>
+<p>Panels can be dragged to and from these windows like the other tab groups. A panel the layout file puts somewhere
+else (e.g. in a window added to the file) goes there, also when the user had moved it. Once the user moves or resizes
+a window, it opens there at the next start; <em>File &gt; Reset panels</em> puts it back where the layout file has it. Closing one hides
+it: <em>File &gt; Windows</em> shows it again.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>On Wayland the windows cannot place themselves: the compositor chooses where they open (a <code class="docutils literal notranslate"><span class="pre">fullscreen</span></code>
+window does go to its screen). To have them back on their screen, start the GCS under XWayland:
+<code class="docutils literal notranslate"><span class="pre">QT_QPA_PLATFORM=xcb</span> <span class="pre">pprzgcs</span></code>.</p>
+</div>
 </section>
 <section id="containers">
 <h2>Containers<a class="headerlink" href="#containers" title="Permalink to this heading"></a></h2>
