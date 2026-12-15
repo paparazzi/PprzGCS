@@ -1,5 +1,5 @@
 <gcsconf>
-    <layout width="1600" height="1000">
+    <window width="1600" height="1000">
       <columns>
         <widget name="map2d" size="800">
           <configure>
@@ -34,7 +34,7 @@
             </tabs>
         </rows>
       </columns>
-    </layout>
+    </window>
     <speech locale="en_GB">
         <message name="ground:FLIGHT_PARAM:agl" text="{AC} altitude, {value} meters AGL" timeout="20" expire="10" priority="1"/>
         <!--message name="ground:FLIGHT_PARAM:airspeed" text="airspeed.. {value} meters per second" timeout="20" expire="10" priority="0"/-->

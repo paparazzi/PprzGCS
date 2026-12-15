@@ -14,7 +14,13 @@ The layout of the GCS can be heavily customized by providing a layout file.
 General Layout
 --------------
 
-The layout file is an XML file with the root tag being ``layout``.
+The layout file is an XML file with the root tag ``gcsconf``. Its ``window`` elements are the windows of the GCS: the
+first one is the main window, the others are windows next to it (see `Several screens`_). Each has one child:
+``rows``, ``columns``, ``tabs`` or ``widget``. The main window has a ``width`` and a ``height``.
+
+.. note::
+
+    Layout files of PprzGCS 1.3 and before have a ``layout`` element for the main window: it is read as a ``window``.
 
 The widgets can be organized in ``columns`` or ``rows`` recursively. This will create the needed layout with splitters between each widget (so they can be resized).
 
@@ -29,7 +35,7 @@ This example of layout features a map on the left, with *strips* and *commands* 
 
 .. code-block:: xml
 
-    <layout width="1000" height="800">
+    <window width="1000" height="800">
       <columns>
         <widget name="map2d" size="800"/>
         <rows>
@@ -37,7 +43,7 @@ This example of layout features a map on the left, with *strips* and *commands* 
             <widget name="commands" icon="nav.svg"/>
         </rows>
       </columns>
-    </layout>
+    </window>
 
 
 .. figure:: layout_example.png
@@ -101,23 +107,31 @@ main screen, and back when it is plugged in again.
 
 To see where the windows go, and the names of the screens: ``QT_LOGGING_RULES="windows.debug=true" pprzgcs``.
 
-The layout file can also have windows of its own, next to the main element of ``layout``:
+The layout file can also have windows of its own: the ``window`` elements after the main one.
+``multi_screen_layout.xml`` (in *File > Edit settings > General > Layout*) is an example, with the video above the PFD
+maximized on the second screen:
 
 .. code-block:: xml
 
-    <layout width="1600" height="1000">
-      <columns>
-        ...
-      </columns>
-      <window id="screen2" title="Video and PFD" screen="HDMI-1" maximized="true">
-        <tabs id="screen2_tabs">
-          <widget name="video" title="Video"/>
-          <widget name="PFD" title="PFD"/>
-        </tabs>
+    <gcsconf>
+      <window width="1600" height="1000">
+        <columns>
+          ...
+        </columns>
       </window>
-    </layout>
+      <window id="screen2" title="Video and PFD" screen="1" maximized="true">
+        <rows>
+          <tabs id="screen2_video" bar="auto">
+            <widget name="video" title="Video"/>
+          </tabs>
+          <tabs id="screen2_pfd" bar="auto">
+            <widget name="PFD" title="PFD"/>
+          </tabs>
+        </rows>
+      </window>
+    </gcsconf>
 
-A ``window`` has one child, like ``layout``: ``rows``, ``columns``, ``tabs`` or ``widget``. Its attributes:
+Like the main window, such a ``window`` has one child: ``rows``, ``columns``, ``tabs`` or ``widget``. Its attributes:
 
 - ``id``: saves where the user moved it (by default its number in the file). Give its ``tabs`` an ``id`` too, so
   panels moved there are found again when windows are added to the file.
@@ -129,8 +143,9 @@ A ``window`` has one child, like ``layout``: ``rows``, ``columns``, ``tabs`` or 
 - ``maximized`` or ``fullscreen``: ``true``.
 - ``ontop``: ``true`` keeps it above the other windows (*Always on top*).
 
-Panels can be dragged to and from these windows like the other tab groups. Once the user moves or resizes one, it
-opens there at the next start; *File > Reset panels* puts it back where the layout file has it. Closing one hides
+Panels can be dragged to and from these windows like the other tab groups. A panel the layout file puts somewhere
+else (e.g. in a window added to the file) goes there, also when the user had moved it. Once the user moves or resizes
+a window, it opens there at the next start; *File > Reset panels* puts it back where the layout file has it. Closing one hides
 it: *File > Windows* shows it again.
 
 .. note::

@@ -1,5 +1,5 @@
 <gcsconf>
-    <layout width="1000" height="800">
+    <window width="1000" height="800">
       <columns>
         <widget name="map2d" size="200">
           <configure>
@@ -12,7 +12,7 @@
         </widget>
         <widget name="flight_plan_editor" size="800"/>
       </columns>
-    </layout>
+    </window>
     <speech locale="en_GB">
     </speech>
 </gcsconf>

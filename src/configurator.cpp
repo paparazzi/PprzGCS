@@ -214,7 +214,7 @@ static QString screenName(QString screen) {
 }
 
 /// A <window> of the layout: a window besides the main one (e.g. on another screen), with one child
-/// like <layout>: rows, columns, tabs or widget.
+/// like the main window: rows, columns, tabs or widget.
 static QString buildLayoutWindow(QDomElement ele, int number) {
     auto child = ele.firstChildElement();
     if(child.isNull() || !child.nextSiblingElement().isNull()) {
@@ -288,21 +288,28 @@ PprzMain* configure(QString filename) {
 
     QDomElement root = xmlLayout.documentElement();
 
-    // configure layout
-    auto layout_ele = root.firstChildElement("layout");
-    if(layout_ele.isNull()) {
-        return layoutError(filename, "no \"layout\" element.");
-    }
-
-    int width = layout_ele.attribute("width", DEFAULT_WIDTH).toInt();
-    int height = layout_ele.attribute("height", DEFAULT_HEIGHT).toInt();
-
-    // the main window, and other windows (e.g. for other screens)
-    QDomElement first_element;
+    // the windows: <window> elements next to each other, the first one is the main window.
+    // <layout> (the format before v1.4) is read as a <window>.
     QList<QDomElement> window_elements;
-    for(auto e = layout_ele.firstChildElement(); !e.isNull(); e = e.nextSiblingElement()) {
-        if(e.tagName() == "window") {
+    for(auto e = root.firstChildElement(); !e.isNull(); e = e.nextSiblingElement()) {
+        if(e.tagName() == "window" || e.tagName() == "layout") {
             window_elements.append(e);
+        }
+    }
+    if(window_elements.isEmpty()) {
+        return layoutError(filename, "no \"window\" element.");
+    }
+    auto main_ele = window_elements.takeFirst();
+
+    int width = main_ele.attribute("width", DEFAULT_WIDTH).toInt();
+    int height = main_ele.attribute("height", DEFAULT_HEIGHT).toInt();
+
+    // its content, and <window> elements in it (the windows were in the main one before)
+    QDomElement first_element;
+    QList<QDomElement> inner_windows;
+    for(auto e = main_ele.firstChildElement(); !e.isNull(); e = e.nextSiblingElement()) {
+        if(e.tagName() == "window") {
+            inner_windows.append(e);
         } else if(first_element.isNull()) {
             first_element = e;
         } else {
@@ -311,8 +318,10 @@ PprzMain* configure(QString filename) {
         }
     }
     if (first_element.isNull()) {
-        return layoutError(filename, "the \"layout\" element must have exactly one child (besides \"window\" elements): rows, columns or widget.");
+        return layoutError(filename, QString("the main \"%1\" element must have exactly one child: rows, columns or widget.")
+                                     .arg(main_ele.tagName()));
     }
+    window_elements = inner_windows + window_elements;
 
     int s;
     QWidget* widget = rec_layout_build(first_element, nullptr, &s);

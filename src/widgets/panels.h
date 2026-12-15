@@ -74,7 +74,7 @@ public:
     /// The main window goes: the panel windows too (not saved, they open again at the next start)
     void deleteWindows();
 
-    /// A window of the layout file (<window> in <layout>), placed as the file says until the user
+    /// A window of the layout file (a <window> after the main one), placed as the file says until the user
     /// moves it (then where it was last time)
     void addLayoutWindow(GcsWindow* w, QJsonObject initial_place);
     QList<GcsWindow*> layoutWindows();
