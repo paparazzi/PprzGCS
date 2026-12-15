@@ -1,5 +1,9 @@
 #include "pprzmain.h"
 #include <QApplication>
+#include <QPalette>
+#include <QRegularExpression>
+#include <QStyleFactory>
+#include <QStyleHints>
 #include <iostream>
 #include "configurator.h"
 #include <QNetworkProxy>
@@ -28,11 +32,103 @@
 #error "you need to define PPRZGCS_VERSION!"
 #endif
 
+/// The computer is in dark mode (before the application sets its own palette).
+bool system_is_dark() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    auto scheme = QGuiApplication::styleHints()->colorScheme();
+    if(scheme != Qt::ColorScheme::Unknown) {
+        return scheme == Qt::ColorScheme::Dark;
+    }
+#endif
+    return QGuiApplication::palette().color(QPalette::Window).lightness() < 128;
+}
+
+/// A dark style sheet: its QWidget background is dark (the night one); else (no background) light.
+bool style_sheet_is_dark(const QString &style_sheet) {
+    static const QRegularExpression re(R"((?:^|\})\s*QWidget\s*\{[^}]*background-color\s*:\s*([^;}]+))");
+    auto m = re.match(style_sheet);
+    if(m.hasMatch()) {
+        QColor c(m.captured(1).trimmed());
+        return c.isValid() && c.lightness() < 128;
+    }
+    return false;
+}
+
+/**
+ * The palette of the style sheet, not of the computer: the widgets and colors that the style sheet
+ * does not set (e.g. palette(mid)) are then light with the light style and dark with the night one,
+ * also when the computer is in the other mode (else a mix of both).
+ */
+void set_palette(bool dark) {
+    QApplication::setStyle(QStyleFactory::create("Fusion"));     // follows the palette on every OS
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    QGuiApplication::styleHints()->setColorScheme(dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+#endif
+    QPalette p;
+    auto set = [&p](QPalette::ColorRole role, QColor c, QColor disabled = QColor()) {
+        p.setColor(role, c);
+        if(disabled.isValid()) {
+            p.setColor(QPalette::Disabled, role, disabled);
+        }
+    };
+    if(dark) {
+        // the colors of night_style.qss
+        set(QPalette::Window, QColor(0x1b1f25));
+        set(QPalette::WindowText, QColor(0xe6e8eb), QColor(0x6e7781));
+        set(QPalette::Base, QColor(0x232830));
+        set(QPalette::AlternateBase, QColor(0x2a3038));
+        set(QPalette::Text, QColor(0xe6e8eb), QColor(0x6e7781));
+        set(QPalette::PlaceholderText, QColor(0x8c959f));
+        set(QPalette::Button, QColor(0x2a3038));
+        set(QPalette::ButtonText, QColor(0xe6e8eb), QColor(0x6e7781));
+        set(QPalette::BrightText, QColor(0xff6b6b));
+        set(QPalette::ToolTipBase, QColor(0x232830));
+        set(QPalette::ToolTipText, QColor(0xe6e8eb));
+        set(QPalette::Highlight, QColor(0x2d4a7a), QColor(0x333a44));
+        set(QPalette::HighlightedText, QColor(0xffffff));
+        set(QPalette::Link, QColor(0x6ca4f8));
+        set(QPalette::LinkVisited, QColor(0xb392f0));
+        set(QPalette::Light, QColor(0x444c56));
+        set(QPalette::Midlight, QColor(0x3a424d));
+        set(QPalette::Mid, QColor(0x3a424d));
+        set(QPalette::Dark, QColor(0x15181d));
+        set(QPalette::Shadow, QColor(0x0b0d10));
+    } else {
+        set(QPalette::Window, QColor(0xefefef));
+        set(QPalette::WindowText, QColor(0x1f2328), QColor(0x8c959f));
+        set(QPalette::Base, QColor(0xffffff));
+        set(QPalette::AlternateBase, QColor(0xf6f8fa));
+        set(QPalette::Text, QColor(0x1f2328), QColor(0x8c959f));
+        set(QPalette::PlaceholderText, QColor(0x6e7781));
+        set(QPalette::Button, QColor(0xefefef));
+        set(QPalette::ButtonText, QColor(0x1f2328), QColor(0x8c959f));
+        set(QPalette::BrightText, QColor(0xffffff));
+        set(QPalette::ToolTipBase, QColor(0xffffdc));
+        set(QPalette::ToolTipText, QColor(0x1f2328));
+        set(QPalette::Highlight, QColor(0x308cc6), QColor(0xd0d7de));
+        set(QPalette::HighlightedText, QColor(0xffffff));
+        set(QPalette::Link, QColor(0x0969da));
+        set(QPalette::LinkVisited, QColor(0x8250df));
+        set(QPalette::Light, QColor(0xffffff));
+        set(QPalette::Midlight, QColor(0xe3e3e3));
+        set(QPalette::Mid, QColor(0xb8b8b8));
+        set(QPalette::Dark, QColor(0x9f9f9f));
+        set(QPalette::Shadow, QColor(0x767676));
+    }
+    QApplication::setPalette(p);
+}
+
 void launch_main_app() {
     auto settings = getAppSettings();
+    // auto: the light (default) or the night style, as the computer is in light or dark mode
+    QString auto_style = system_is_dark() ? "night_style.qss" : "default_style.qss";
     // a style or layout file that is not found (deleted, renamed, ...): start with the default one
     auto file_or_default = [&](QString key, QString default_file) {
-        QString path = user_or_app_path(settings.value(key, default_file).toString());
+        QString file = settings.value(key, default_file).toString();
+        if(key == "APP_STYLE_FILE" && file == "auto") {
+            file = auto_style;
+        }
+        QString path = user_or_app_path(file);
         if(!QFileInfo(path).isFile()) {
             qWarning() << key << settings.value(key).toString() << "not found, using" << default_file;
             path = user_or_app_path(default_file);
@@ -46,7 +142,9 @@ void launch_main_app() {
         exit(-1);
     }
     QTextStream stream(&file);
-    qApp->setStyleSheet(stream.readAll());
+    QString style_sheet = stream.readAll();
+    set_palette(style_sheet_is_dark(style_sheet));
+    qApp->setStyleSheet(style_sheet);
 
     QString layout_path;
 

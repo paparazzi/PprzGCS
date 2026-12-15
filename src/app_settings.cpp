@@ -178,7 +178,7 @@ void set_app_settings() {
     default_setting("notify/speech", false);
     default_setting("notify/speech_voice", "");
     default_setting("notify/speech_rate", "0");
-    default_setting("APP_STYLE_FILE", "default_style.qss");
+    default_setting("APP_STYLE_FILE", "auto");     // as the computer: light or dark mode
     default_setting("APP_LAYOUT_FILE", "default_layout.xml");
     default_setting("groups_conf", "swarm.xml");
 
@@ -330,7 +330,8 @@ SettingsEditor::SettingsEditor(bool standalone, QWidget* parent): QDialog(parent
             "The --swarm-conf command-line option overrides this file.", w_general, l_general, row);
     // the style sheets in the user and application data folders (e.g. default and night),
     // plus the current one if it is elsewhere
-    QStringList style_files;
+    // auto: the light (default) or the night style, as the computer is in light or dark mode
+    QStringList style_files = {"auto"};
     for(auto location: {"USER_DATA_PATH", "APP_DATA_PATH"}) {
         auto path = appConfig()->value(location).toString();
         if(!path.isEmpty()) {
@@ -347,6 +348,9 @@ SettingsEditor::SettingsEditor(bool standalone, QWidget* parent): QDialog(parent
     }
     cb = addSetting("Style", "APP_STYLE_FILE", w_general, l_general, row, Type::STRING_COMBO, style_files);
     callbacks.append(cb);
+    addHelp("auto: the light style (default_style.qss) or the night one (night_style.qss), as the computer is in "
+            "light or dark mode when PprzGCS starts. Each style keeps its own colors in the other mode.",
+            w_general, l_general, row);
     cb = addSetting("Menu bar as the title bar (no window frame)", "window/menu_title_bar", w_general, l_general, row, Type::BOOL);
     callbacks.append(cb);
     cb = addSetting("Mark key", "audio/mark_key", w_general, l_general, row, Type::STRING);
