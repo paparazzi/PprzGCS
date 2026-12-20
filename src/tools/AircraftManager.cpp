@@ -23,6 +23,12 @@ void AircraftManager::setToolbox(PprzToolbox* toolbox) {
     connect(PprzDispatcher::get(), &PprzDispatcher::waypoint_moved, this, &AircraftManager::moveWaypoint);
 }
 
+void AircraftManager::shownEulers(QString ac_id, double &phi, double &theta, double &psi) {
+    if(isLoaded(ac_id) && getAircraft(ac_id)->getConfig()->eulersZxy()) {
+        eulers_zxy_of_zyx(phi, theta, psi);
+    }
+}
+
 Aircraft* AircraftManager::getAircraft(QString id) {
     if(aircrafts.find(id) != aircrafts.end()) {
         return aircrafts[id];
@@ -82,6 +88,12 @@ void AircraftManager::newAircraftConfig(pprzlink::Message msg) {
     msg.getField("airframe", airframe);
     msg.getField("radio", radio);
     msg.getField("settings", settings);
+    // ZXY or ZYX; not in the CONFIG of older servers
+    QString euler_order;
+    try {
+        msg.getField("attitude_euler_order", euler_order);
+    } catch(std::exception &) {
+    }
 
     QColor color = aircraftColor(id, ac_name, parseColor(default_gui_color));
 
@@ -91,6 +103,7 @@ void AircraftManager::newAircraftConfig(pprzlink::Message msg) {
     }
 
    auto config = new ConfigData(id, ac_name, color);
+   config->setEulersZxy(euler_order.trimmed().toUpper() == "ZXY");
 
    connect(config, &ConfigData::configReady, this, &AircraftManager::addAircraft);
 

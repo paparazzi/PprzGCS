@@ -46,6 +46,10 @@ public:
     bool isReal() {return real;}
     void setReal(bool r) {real = r;}
 
+    /// the attitude is shown in ZXY Euler angles (vehicles that pitch 90 deg, e.g. tailsitters), else ZYX
+    bool eulersZxy() {return eulers_zxy;}
+    void setEulersZxy(bool z) {eulers_zxy = z;}
+
     bool isComplete() {
         return !flight_plan.isNull() &&
                !airframe.isNull() &&
@@ -66,6 +70,7 @@ private:
     QString ac_id;
     QString ac_name;
     QColor color;
+    bool eulers_zxy = false;
 
     QDomDocument flight_plan;
     QDomDocument airframe;
@@ -101,6 +106,10 @@ public:
     void newAircraftConfig(pprzlink::Message msg);
     /// a shown aircraft (a hidden one is as unknown to the widgets)
     bool aircraftExists(QString id);
+    /// The ZYX Euler angles (rad) of the attitude of an aircraft, as its telemetry sends them (ROTORCRAFT_FP,
+    /// ATTITUDE), converted in place to ZXY for the aircraft whose attitude is shown in ZXY (attitude_euler_order
+    /// of the CONFIG of the server: vehicles that pitch 90 deg, whose ZYX yaw is undefined there)
+    void shownEulers(QString ac_id, double &phi, double &theta, double &psi);
     void removeAircraft(QString ac_id);
 
     /**
