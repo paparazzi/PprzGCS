@@ -42,6 +42,8 @@ void default_setting(QString key, QVariant value) {
 /// the profiles of default_profiles.xml (e.g. cyberzoo, with its cameras): each added once to the settings,
 /// then a profile like the others (edited, renamed or deleted: not added again)
 void add_default_profiles() {
+#if defined(AUDIO_RECORDER_ENABLED)
+    // the profiles only have cameras: without the recorder, none added (nor marked added, for a build with it)
     QFile file(user_or_app_path("default_profiles.xml"));
     QDomDocument doc;
     if(!file.open(QIODevice::ReadOnly) || !doc.setContent(&file)) {
@@ -73,6 +75,7 @@ void add_default_profiles() {
         VideoRecorder::saveCameraConfigs(cameras, name);
     }
     settings.setValue("profiles_added", added);
+#endif
 }
 
 void set_app_settings() {
