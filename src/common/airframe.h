@@ -37,6 +37,9 @@ public:
 
     QString getFirmware() {return firmware;}
     QString getIconName();
+    /// the attitude is shown in ZXY Euler angles, else ZYX: ATTITUDE_EULER_ORDER of the GCS section, as the
+    /// server (vehicles that pitch 90 deg, e.g. tailsitters, whose ZYX yaw is undefined there)
+    bool eulersZxy();
     float getAltShiftPlus();
     float getAltShiftPlusPlus();
     float getAltShiftMinus();

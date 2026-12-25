@@ -18,6 +18,10 @@ double parse_coordinate(QString str);
 
 double getFloatingField(pprzlink::Message &msg, const QString &field);
 
+/// Convert in place the ZYX Euler angles (rad) of an attitude to its ZXY Euler angles (rad), as
+/// float_eulers_of_quat_zxy of paparazzi: the ZXY yaw stays defined at 90 deg pitch (tailsitters)
+void eulers_zxy_of_zyx(double &phi, double &theta, double &psi);
+
 QSettings getAppSettings();
 GlobalConfig* appConfig();
 

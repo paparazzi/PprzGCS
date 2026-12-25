@@ -226,6 +226,11 @@ QString Airframe::getIconName() {
     return firmware;
 }
 
+bool Airframe::eulersZxy() {
+    auto d = getDefine("ATTITUDE_EULER_ORDER", "GCS");
+    return d.has_value() && d.value().value.trimmed().toUpper() == "ZXY";
+}
+
 float Airframe::getAltShiftPlus() {
     auto d = getDefine("ALT_SHIFT_PLUS", "GCS");
     if(d.has_value()) {

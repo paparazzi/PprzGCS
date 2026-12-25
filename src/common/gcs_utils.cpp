@@ -1,4 +1,6 @@
 #include "gcs_utils.h"
+#include <algorithm>
+#include <cmath>
 #include <QDebug>
 #include <QRegularExpression>
 #include <QSettings>
@@ -31,6 +33,21 @@ double getFloatingField(pprzlink::Message &msg, const QString &field) {
         msg.getField(field, val);
         return static_cast<double>(val);
     }
+}
+
+void eulers_zxy_of_zyx(double &phi, double &theta, double &psi) {
+    // elements of the rotation matrix of the ZYX eulers (float_rmat_of_eulers_321) used by float_eulers_of_quat_zxy
+    const double sphi = sin(phi), cphi = cos(phi);
+    const double stheta = sin(theta), ctheta = cos(theta);
+    const double spsi = sin(psi), cpsi = cos(psi);
+    const double r02 = -stheta;
+    const double r10 = sphi * stheta * cpsi - cphi * spsi;
+    const double r11 = sphi * stheta * spsi + cphi * cpsi;
+    const double r12 = sphi * ctheta;
+    const double r22 = cphi * ctheta;
+    phi = asin(std::clamp(r12, -1., 1.));
+    theta = atan2(-r02, r22);
+    psi = atan2(-r10, r11);
 }
 
 double parse_coordinate(QString str) {
