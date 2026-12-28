@@ -12,6 +12,7 @@ GraphLabel::GraphLabel(QWidget *parent) : QWidget(parent)
     timespan = 6;
     max = 14;
     min = 8;
+    clock.start();
 }
 
 GraphLabel::GraphLabel(double min, double max, QWidget *parent) : QWidget (parent), min(min), max(max),
@@ -20,21 +21,17 @@ GraphLabel::GraphLabel(double min, double max, QWidget *parent) : QWidget (paren
     brushTop = QColor(0xffa500);
     brushBottom = QColor(0x7ef17e);
     timespan = 10;
+    clock.start();
 }
 
 
 void GraphLabel::pushData(double value) {
-    data.push_back(std::make_tuple(QTime::currentTime(), value));
+    qint64 now = clock.elapsed();
+    data.push_back(std::make_tuple(now, value));
 
     //erase old data
-    while(true) {
-        [[maybe_unused]] auto [t, v] = data.front();
-        (void)v;
-        if(t.addMSecs(static_cast<int>(timespan*1000.)) < QTime::currentTime()) {
-            data.pop_front();
-        } else {
-            break;
-        }
+    while(!data.isEmpty() && std::get<0>(data.front()) + static_cast<qint64>(timespan*1000.) < now) {
+        data.pop_front();
     }
     update();
 }
@@ -47,9 +44,10 @@ void GraphLabel::paintEvent(QPaintEvent *e) {
     p.drawRoundedRect(rect(), 5, 5);
 
     QPolygonF polygon;
+    qint64 now = clock.elapsed();
     for(auto &[t, v]: data) {
         double y = (1 -std::clamp((v - min) / (max - min), 0., 1.)) * rect().height();
-        double x = (1 - std::clamp(t.msecsTo(QTime::currentTime())/(timespan*1000.), 0., 1.)) * rect().width();
+        double x = (1 - std::clamp((now - t)/(timespan*1000.), 0., 1.)) * rect().width();
         polygon.prepend(QPointF(x, y));
     }
     if(!polygon.isEmpty()) {

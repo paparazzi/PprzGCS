@@ -5,6 +5,7 @@
 #include "dispatcher_ui.h"
 #include "mini_strip.h"
 #include <QDebug>
+#include <QPointer>
 #include <QSettings>
 #include <QApplication>
 
@@ -110,12 +111,13 @@ MiniStrip::MiniStrip(QString ac_id, QWidget *parent) : QWidget(parent),
             connect(kill_button, &QPushButton::clicked, this, [=,this]() {
                 bool killed = kill_button->property("killed").toBool();
                 QString name = AircraftManager::get()->getAircraft(ac_id)->name();
+                QPointer<MiniStrip> self(this);   // the strip goes if the aircraft is removed while asking
                 bool ok = killed ?
                     CardDialog::ask(this, "Resurrect the throttle of " + name + "?",
                                     "The motors can start again.", "Resurrect", CardDialog::PRIMARY) :
                     CardDialog::ask(this, "Kill the throttle of " + name + "?",
                                     "The motors stop at once, also in flight.", "Kill", CardDialog::DANGER);
-                if(ok && AircraftManager::get()->aircraftExists(ac_id)) {
+                if(ok && self && AircraftManager::get()->aircraftExists(ac_id)) {
                     AircraftManager::get()->getAircraft(ac_id)->setSetting(setting, killed ? 0.f : 1.f);
                 }
             });

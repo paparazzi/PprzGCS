@@ -6,6 +6,7 @@
 #include "switch.h"
 #include "gcs_utils.h"
 #include <QDebug>
+#include <QPointer>
 
 SettingsViewer::SettingsViewer(QString ac_id, QWidget *parent) : QWidget(parent), ac_id(ac_id)
 {
@@ -711,9 +712,13 @@ QWidget* SettingsViewer::makeSettingWidget(Setting* setting, QWidget* parent) {
         float v = control_value();
         if(v < min - 1e-6 || v > max + 1e-6) {
             QString u = unit.isEmpty() ? QString() : " " + unit;
+            QPointer<SettingsViewer> self(this);   // the viewer goes if the aircraft is removed while asking
             if(!CardDialog::ask(this, QString("Send %1%2 to %3?").arg(v).arg(u, setting->getName()),
                                 QString("This is outside its range (%1 to %2%3).").arg(min).arg(max).arg(u),
                                 "Send anyway", CardDialog::DANGER)) {
+                return;
+            }
+            if(!self || !AircraftManager::get()->aircraftExists(ac_id)) {
                 return;
             }
         }

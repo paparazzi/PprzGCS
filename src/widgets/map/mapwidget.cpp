@@ -2630,8 +2630,8 @@ void MapWidget::onROTORCRAFT_FP(QString sender, pprzlink::Message msg) {
     msg.getField("veast", veast);
     msg.getField("vup", vup);
 
-  if(AircraftManager::get()->aircraftExists(sender)) {
-    ac_items_managers[sender]->getCrashItem();
+  auto item_manager = ac_items_managers.value(sender, nullptr);
+  if(AircraftManager::get()->aircraftExists(sender) && item_manager && item_manager->getCrashItem()) {
 
     float g = -9.81f;
 
@@ -2657,7 +2657,7 @@ void MapWidget::onROTORCRAFT_FP(QString sender, pprzlink::Message msg) {
 
     Point2DLatLon markerpos = CoordinatesTransform::get()->ltp_to_wgs84(pos,x_pos,y_pos);
 
-    ac_items_managers[sender]->getCrashItem()->setPosition(markerpos);
+    item_manager->getCrashItem()->setPosition(markerpos);
   }
 }
 
@@ -2990,7 +2990,9 @@ void MapWidget::onGridInit(QString sender, pprzlink::Message msg) {
         }
     }
 
-    grid_item->updateGraphics(this, UpdateEvent::ITEM_CHANGED);
+    if(grid_item) {
+        grid_item->updateGraphics(this, UpdateEvent::ITEM_CHANGED);
+    }
 }
 
 void MapWidget::onGridChanges(QString sender, pprzlink::Message msg) {
@@ -3038,10 +3040,9 @@ void MapWidget::showCrashPrediction(bool state) {
     show_crash_prediction_action->setChecked(state);
     show_crash_prediction_action->blockSignals(false);
     for(auto &itemManager: ac_items_managers) {
-        if(state) {
-            itemManager->getCrashItem()->setVisible(true);
-        } else {
-            itemManager->getCrashItem()->setVisible(false);
+        // a flight-plan-only aircraft has no crash item
+        if(auto crash_item = itemManager->getCrashItem()) {
+            crash_item->setVisible(state);
         }
     }
 }

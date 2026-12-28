@@ -1,4 +1,5 @@
 #include "card_dialog.h"
+#include <QPointer>
 
 CardDialog::CardDialog(QString title, QString secondary, QWidget *parent, QColor marker) : QDialog(parent),
     placed(false)
@@ -183,36 +184,49 @@ void CardDialog::showMovable() {
     activateWindow();
 }
 
+// The card is parented to the caller's window, not to the caller: the caller can be deleted while
+// the card is open (a per-aircraft widget, when its aircraft is removed), and would then delete the card
+// inside its own exec(). The QPointer covers the window going too.
+static QWidget* cardParent(QWidget* parent) {
+    return parent ? parent->window() : nullptr;
+}
+
 bool CardDialog::ask(QWidget* parent, QString question, QString detail, QString action, ButtonKind kind, QString cancel) {
-    CardDialog d("", "", parent);
-    d.setWindowTitle(question);
-    d.body()->setContentsMargins(14, 14, 14, 4);
-    auto q = d.addText(question, "card_question");
+    QPointer<CardDialog> d = new CardDialog("", "", cardParent(parent));
+    d->setWindowTitle(question);
+    d->body()->setContentsMargins(14, 14, 14, 4);
+    auto q = d->addText(question, "card_question");
     q->setStyleSheet("font-size: 15px;");
     if(!detail.isEmpty()) {
-        d.addText(detail);
+        d->addText(detail);
     }
-    auto c = d.addButton(cancel);
-    auto a = d.addButton(action, kind);
-    connect(c, &QPushButton::clicked, &d, &QDialog::reject);
-    connect(a, &QPushButton::clicked, &d, &QDialog::accept);
-    d.setMinimumWidth(340);
-    d.setMaximumWidth(460);
-    return d.exec() == QDialog::Accepted;
+    auto c = d->addButton(cancel);
+    auto a = d->addButton(action, kind);
+    connect(c, &QPushButton::clicked, d, &QDialog::reject);
+    connect(a, &QPushButton::clicked, d, &QDialog::accept);
+    d->setMinimumWidth(340);
+    d->setMaximumWidth(460);
+    int result = d->exec();
+    if(!d) {
+        return false;
+    }
+    delete d;
+    return result == QDialog::Accepted;
 }
 
 void CardDialog::inform(QWidget* parent, QString title, QString detail, bool ok) {
-    CardDialog d("", "", parent);
-    d.setWindowTitle(title);
-    d.body()->setContentsMargins(14, 14, 14, 4);
-    auto t = d.addText(QString(ok ? "✓ " : "✕ ") + title, "card_question");
+    QPointer<CardDialog> d = new CardDialog("", "", cardParent(parent));
+    d->setWindowTitle(title);
+    d->body()->setContentsMargins(14, 14, 14, 4);
+    auto t = d->addText(QString(ok ? "✓ " : "✕ ") + title, "card_question");
     t->setStyleSheet(QString("font-size: 15px; color: %1;").arg(ok ? "#1a7f37" : "#b42318"));
     if(!detail.isEmpty()) {
-        d.addText(detail);
+        d->addText(detail);
     }
-    auto b = d.addButton("OK", CardDialog::PRIMARY);
-    connect(b, &QPushButton::clicked, &d, &QDialog::accept);
-    d.setMinimumWidth(320);
-    d.setMaximumWidth(460);
-    d.exec();
+    auto b = d->addButton("OK", CardDialog::PRIMARY);
+    connect(b, &QPushButton::clicked, d, &QDialog::accept);
+    d->setMinimumWidth(320);
+    d->setMaximumWidth(460);
+    d->exec();
+    delete d;
 }
