@@ -13,6 +13,7 @@ Speaker::Speaker(PprzApplication* app, PprzToolbox* toolbox) : PprzTool(app, too
 #endif
     process(nullptr), enabled(false), locale("en_GB")
 {
+    clock.start();
     timer = new QTimer();
     timer->setSingleShot(true);
     connect(timer, &QTimer::timeout, this, &Speaker::say);
@@ -22,7 +23,7 @@ void Speaker::addSentence(QString txt, int priority, int validity) {
     if(!speech()) {
         return;
     }
-    sentences.append({txt, priority, QTime::currentTime().addMSecs(validity*1000)});
+    sentences.append({txt, priority, clock.elapsed() + validity*1000});
     say();
 }
 
@@ -34,7 +35,7 @@ void Speaker::say() {
         enableSpeech(true);     // switched on in the settings meanwhile
     }
 
-    auto now = QTime::currentTime();
+    qint64 now = clock.elapsed();
 
     auto it = QMutableListIterator(sentences);
     while(it.hasNext()) {
@@ -281,10 +282,10 @@ void Speaker::bindMessage(struct Message msg) {
             QString msg_id = msg.name+ac_id;
 
 
-            auto now = QTime::currentTime();
+            qint64 now = clock.elapsed();
 
             if(msg_times.contains(msg_id)) {
-                if(msg_times[msg_id].addMSecs(msg.timeout) < now) {
+                if(msg_times[msg_id] + msg.timeout < now) {
                     handleMsg(msg, ac_id, pprz_msg);
                     msg_times[msg_id] = now;
                 }

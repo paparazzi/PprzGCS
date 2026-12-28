@@ -323,11 +323,11 @@ void FlightPlanEditor::onArrowClicked(bool up) {
 
     if(up) {
         auto prev = node->prev;
-        while(prev->type != XML_ELEMENT_NODE) {
-            if(prev == nullptr) {
-                return;
-            }
+        while(prev != nullptr && prev->type != XML_ELEMENT_NODE) {
             prev = prev->prev;
+        }
+        if(prev == nullptr) {
+            return;
         }
         xmlUnlinkNode(node);
         xmlAddPrevSibling(prev, node);
@@ -336,11 +336,11 @@ void FlightPlanEditor::onArrowClicked(bool up) {
     }
     else {
         auto next = node->next;
-        while(next->type != XML_ELEMENT_NODE) {
-            if(next == nullptr) {
-                return;
-            }
+        while(next != nullptr && next->type != XML_ELEMENT_NODE) {
             next = next->next;
+        }
+        if(next == nullptr) {
+            return;
         }
         xmlUnlinkNode(node);
         xmlAddNextSibling(next, node);
