@@ -1889,6 +1889,10 @@ void MapWidget::dropEvent(QDropEvent *event) {
         QString field = pprz_msg_match.captured(4);
         double scale = pprz_msg_match.captured(5).toDouble();
 
+        if(!AircraftManager::get()->aircraftExists(ac_id)) {
+            return;     // e.g. a field of an aircraft that was removed
+        }
+
         struct Papget::DataDef datadef = {
             ac_id,
             msg_name,
@@ -2030,6 +2034,9 @@ void MapWidget::removeAC(QString ac_id) {
     for(auto k: wp_followers.keys()) {
         if(k->acId() == ac_id) {
             wp_followers.remove(k);
+        } else {
+            // its waypoints no longer move along with the waypoint of another aircraft
+            wp_followers[k].removeIf([=](WaypointItem* w) { return w->acId() == ac_id; });
         }
     }
     for(auto wpi: pending_moves.keys()) {
@@ -2301,8 +2308,9 @@ void MapWidget::updateNavShape(pprzlink::Message msg) {
             auto w2 = new WaypointItem(p2, ac_id);
             w2->setZValues(z, z);
             addItem(w2);
-            pi->addPoint(w1);
-            pi->addPoint(w2);
+            // owned: removed with the segment
+            pi->addPoint(w1, QColor(), true);
+            pi->addPoint(w2, QColor(), true);
             pi->setStyle(GraphicsObject::Style::CURRENT_NAV);
             addItem(pi);
             ac_items_managers[ac_id]->setCurrentNavShape(pi);

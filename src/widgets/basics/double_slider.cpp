@@ -22,7 +22,7 @@ void DoubleSlider::notifyValueChanged(int value) {
 void DoubleSlider::setDoubleRange(double mi, double ma, double sp) {
     min = mi;
     max = ma;
-    step = sp;
+    step = sp > 0 ? sp : 1;   // a setting without a step
     int nb_steps = ceil((max - min) / step);
     setRange(0, nb_steps);
     setPageStep(bigStep());
@@ -32,7 +32,7 @@ void DoubleSlider::setDoubleRange(double mi, double ma, double sp) {
 }
 
 void DoubleSlider::setDoubleValue(double v) {
-    setValue((v - min)/step);
+    setValue(qRound((v - min)/step));
 }
 
 double DoubleSlider::doubleValue() {

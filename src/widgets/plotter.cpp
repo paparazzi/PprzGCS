@@ -25,9 +25,10 @@ const QString ROLL = "attitude:roll", PITCH = "attitude:pitch", YAW = "attitude:
 /// for all the plotters
 QHash<QString, QSet<QString>>& seenTelemetry() {
     static QHash<QString, QSet<QString>> seen;
-    static bool bound = false;
-    if(!bound) {
-        bound = true;
+    // bound once per application: after Restart now there is a new application and dispatcher
+    if(!qApp->property("plotter_telemetry_bound").toBool()) {
+        qApp->setProperty("plotter_telemetry_bound", true);
+        seen.clear();
         auto dict = PprzDispatcher::get()->getDict();
         for(auto &def: dict->getMsgsForClass("telemetry")) {
             QString name = def.getName();

@@ -717,7 +717,10 @@ void FlightPlanEditor::onMoveWaypointUi(Waypoint* wp, QString acid) {
     }
 }
 
-void FlightPlanEditor::onWaypointAdded(Waypoint* wp, QString ac_id) {
+void FlightPlanEditor::onWaypointAdded(Waypoint* wp, QString acid) {
+    if(acid != ac_id) {
+        return;     // a waypoint of the flight plan of another aircraft
+    }
     if(!waypoints.values().contains(wp)) {
         if(!waypoints_item) {
             auto fp_item = ui->tree->topLevelItem(0);

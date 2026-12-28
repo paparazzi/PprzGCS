@@ -265,6 +265,9 @@ QGraphicsItem* WaypointItem::marker() {
 }
 
 void WaypointItem::removeFromScene(MapWidget* map) {
+    // removed while dragged: removeItem ungrabs the mouse, which would end the move (and open a
+    // waypoint card on this item, that is deleted right after)
+    point->blockSignals(true);
     map->scene()->removeItem(point);
     map->scene()->removeItem(graphics_text);
     delete point;

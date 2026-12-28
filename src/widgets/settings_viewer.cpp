@@ -578,7 +578,16 @@ QWidget* SettingsViewer::makeSettingWidget(Setting* setting, QWidget* parent) {
 
     } else {
         // a number: a field (Enter sends), the slider below while editing
-        int precision = step < 1 ? static_cast<int>(ceil(abs(log10(step)))) : 0;
+        // enough decimals for the step: 0.1 -> 1, 0.25 -> 2 (a step like 0.0573, from a unit
+        // conversion, keeps the decimals of its magnitude)
+        int precision = step > 0 && step < 1 ? static_cast<int>(std::ceil(std::abs(std::log10(step)))) : 0;
+        for(int n = precision; step > 0 && n <= 6; n++) {
+            double scaled = step * std::pow(10, n);
+            if(std::abs(scaled - std::round(scaled)) < 1e-6 * scaled) {
+                precision = n;
+                break;
+            }
+        }
         auto edit = new QLineEdit(widget);
         edit->setObjectName("setting_number");
         edit->setAlignment(Qt::AlignRight);
