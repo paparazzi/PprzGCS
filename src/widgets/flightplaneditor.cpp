@@ -5,6 +5,7 @@
 #include <libxml/tree.h>
 #include <libxml/valid.h>
 #include <vector>
+#include <QSet>
 #include "dispatcher_ui.h"
 #include "ui_flightplaneditor.h"
 
@@ -322,11 +323,11 @@ void FlightPlanEditor::onArrowClicked(bool up) {
 
     if(up) {
         auto prev = node->prev;
-        while(prev->type != XML_ELEMENT_NODE) {
-            if(prev == nullptr) {
-                return;
-            }
+        while(prev != nullptr && prev->type != XML_ELEMENT_NODE) {
             prev = prev->prev;
+        }
+        if(prev == nullptr) {
+            return;
         }
         xmlUnlinkNode(node);
         xmlAddPrevSibling(prev, node);
@@ -335,11 +336,11 @@ void FlightPlanEditor::onArrowClicked(bool up) {
     }
     else {
         auto next = node->next;
-        while(next->type != XML_ELEMENT_NODE) {
-            if(next == nullptr) {
-                return;
-            }
+        while(next != nullptr && next->type != XML_ELEMENT_NODE) {
             next = next->next;
+        }
+        if(next == nullptr) {
+            return;
         }
         xmlUnlinkNode(node);
         xmlAddNextSibling(next, node);
@@ -372,9 +373,6 @@ void FlightPlanEditor::openElementsContextMenu(QPoint pos) {
     /// Delete action
     auto delete_action = menu->addAction("Delete");
     connect(delete_action, &QAction::triggered, this, [=,this]() {
-        xmlUnlinkNode(node);
-        xmlFreeNode(node);
-
         std::function<QList<QTreeWidgetItem*>(QTreeWidgetItem*)> getAllChildren = [&getAllChildren](QTreeWidgetItem* it){
             QList<QTreeWidgetItem*> list;
             for(int i=0; i< it->childCount(); i++) {
@@ -384,11 +382,39 @@ void FlightPlanEditor::openElementsContextMenu(QPoint pos) {
             return list;
         };
 
-        for(auto it: getAllChildren(item)) {
+        auto deleted_items = getAllChildren(item);
+
+        // the attributes shown are of a node that is freed: clear them
+        QSet<xmlNodePtr> deleted_nodes;
+        for(auto it: deleted_items) {
+            deleted_nodes.insert(nodes.value(it, nullptr));
+        }
+        for(auto att_node: attributes_nodes) {
+            if(deleted_nodes.contains(att_node)) {
+                disconnect(ui->attributes, &QTreeWidget::itemChanged, this, &FlightPlanEditor::onAttributeChanged);
+                ui->attributes->clear();
+                attributes_nodes.clear();
+                connect(ui->attributes, &QTreeWidget::itemChanged, this, &FlightPlanEditor::onAttributeChanged);
+                break;
+            }
+        }
+
+        xmlUnlinkNode(node);
+        xmlFreeNode(node);
+
+        for(auto it: deleted_items) {
             if(it == waypoints_item) {
                 waypoints_item = nullptr;
             }
             nodes.remove(it);
+            waypoints.remove(it);
+            for(auto b = blocks.begin(); b != blocks.end();) {
+                if(b.value() == it) {
+                    b = blocks.erase(b);
+                } else {
+                    ++b;
+                }
+            }
             delete it;
         }
 
@@ -691,7 +717,10 @@ void FlightPlanEditor::onMoveWaypointUi(Waypoint* wp, QString acid) {
     }
 }
 
-void FlightPlanEditor::onWaypointAdded(Waypoint* wp, QString ac_id) {
+void FlightPlanEditor::onWaypointAdded(Waypoint* wp, QString acid) {
+    if(acid != ac_id) {
+        return;     // a waypoint of the flight plan of another aircraft
+    }
     if(!waypoints.values().contains(wp)) {
         if(!waypoints_item) {
             auto fp_item = ui->tree->topLevelItem(0);

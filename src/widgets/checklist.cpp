@@ -263,9 +263,10 @@ Checklist::Checklist(QString ac_id, QWidget *parent) :
     };
 
     connect(reset_button, &QPushButton::clicked, this, [=,this]() {
+        QPointer<Checklist> self(this);   // the checklist goes if the aircraft is removed while asking
         if(CardDialog::ask(this, "Reset the checklist of " + ac->name() + "?",
                            "All items go back to unchecked for the next flight. Remembered values stay filled in.",
-                           "Reset checklist", CardDialog::DANGER)) {
+                           "Reset checklist", CardDialog::DANGER) && self) {
             reset_checklist();
         }
     });

@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QProcess>
+#include <QElapsedTimer>
 #if defined(QT_TEXTTOSPEECH)
 #include <QTextToSpeech>
 #endif
@@ -39,7 +40,7 @@ private:
     struct Sentence {
         QString text;
         int priority;
-        QTime expiration;
+        qint64 expiration;  // clock ms
     };
 
     struct Message {
@@ -89,7 +90,8 @@ private:
     QList<Sentence> sentences;
     QList<Message> messages;
     QList<long> bids;
-    QMap<QString, QTime> msg_times;
+    QElapsedTimer clock;    // monotonic: QTime wraps at midnight
+    QMap<QString, qint64> msg_times;  // clock ms
     QMap<QString, QString> last_values;
 
     QTimer* timer;

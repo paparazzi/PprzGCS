@@ -6,6 +6,7 @@
 #include "switch.h"
 #include "gcs_utils.h"
 #include <QDebug>
+#include <QPointer>
 
 SettingsViewer::SettingsViewer(QString ac_id, QWidget *parent) : QWidget(parent), ac_id(ac_id)
 {
@@ -577,7 +578,16 @@ QWidget* SettingsViewer::makeSettingWidget(Setting* setting, QWidget* parent) {
 
     } else {
         // a number: a field (Enter sends), the slider below while editing
-        int precision = step < 1 ? static_cast<int>(ceil(abs(log10(step)))) : 0;
+        // enough decimals for the step: 0.1 -> 1, 0.25 -> 2 (a step like 0.0573, from a unit
+        // conversion, keeps the decimals of its magnitude)
+        int precision = step > 0 && step < 1 ? static_cast<int>(std::ceil(std::abs(std::log10(step)))) : 0;
+        for(int n = precision; step > 0 && n <= 6; n++) {
+            double scaled = step * std::pow(10, n);
+            if(std::abs(scaled - std::round(scaled)) < 1e-6 * scaled) {
+                precision = n;
+                break;
+            }
+        }
         auto edit = new QLineEdit(widget);
         edit->setObjectName("setting_number");
         edit->setAlignment(Qt::AlignRight);
@@ -711,9 +721,13 @@ QWidget* SettingsViewer::makeSettingWidget(Setting* setting, QWidget* parent) {
         float v = control_value();
         if(v < min - 1e-6 || v > max + 1e-6) {
             QString u = unit.isEmpty() ? QString() : " " + unit;
+            QPointer<SettingsViewer> self(this);   // the viewer goes if the aircraft is removed while asking
             if(!CardDialog::ask(this, QString("Send %1%2 to %3?").arg(v).arg(u, setting->getName()),
                                 QString("This is outside its range (%1 to %2%3).").arg(min).arg(max).arg(u),
                                 "Send anyway", CardDialog::DANGER)) {
+                return;
+            }
+            if(!self || !AircraftManager::get()->aircraftExists(ac_id)) {
                 return;
             }
         }

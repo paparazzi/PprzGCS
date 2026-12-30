@@ -62,13 +62,13 @@ void TileProvider::fetch_tile(Point2DTile t, Point2DTile tObj) {
         return;     // position of one of requested tile is not valid
     }
 
-    TileItem* tile = getValidTile(t);
-    TileItem* tileObj = getTile(tObj);
-
     if(t.zoom() < _config->zoomMin - 1) {  // no bigger tile
-        tile->setRequestStatus(TILE_DO_NOT_EXISTS);
+        // before getValidTile: it gives a real tile of zoomMin, that must not be marked as missing
         return;
     }
+
+    TileItem* tile = getValidTile(t);
+    TileItem* tileObj = getTile(tObj);
 
     // try to load the tile
     if(tile->requestStatus() == TILE_NOT_REQUESTED) {
@@ -191,6 +191,7 @@ void TileProvider::handleReply(QNetworkReply *reply) {
     QList<QVariant> l = reply->request().attribute(QNetworkRequest::User).toList();
     TileItem* tileCur = l.takeFirst().value<TileItem*>();
     TileItem* tileObj = l.takeFirst().value<TileItem*>();
+    reply->deleteLater();
 
     if(reply->error() == QNetworkReply::NetworkError::NoError) {
         auto status_code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toString();
@@ -206,6 +207,11 @@ void TileProvider::handleReply(QNetworkReply *reply) {
         if(pixmap.loadFromData(data)) {
             tileCur->setPixmap(pixmap.scaled(tileDisplaySize, tileDisplaySize));
             tileCur->setRequestStatus(TILE_OK);
+        } else {
+            // not an image (e.g. an HTML error page): not shown, not saved
+            qDebug() << "request to" << reply->request().url() << "did not return an image";
+            tileCur->setRequestStatus(TILE_ERROR);
+            return;
         }
 
         if(tileCur != tileObj) {
@@ -249,6 +255,10 @@ bool TileProvider::load_tile_from_disk(TileItem* item) {
     if(f.good()) {
         // tile found on disk
         QPixmap pixmap(path);
+        if(pixmap.isNull()) {   // not an image (saved by an older version): download it again
+            item->setRequestStatus(TILE_NOT_ON_DISK);
+            return false;
+        }
         item->setPixmap(pixmap.scaled(tileDisplaySize, tileDisplaySize));
         item->setRequestStatus(TILE_OK);
         return true;

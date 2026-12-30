@@ -16,7 +16,7 @@ public:
     }
 
     void updateCell(int row, int column, int8_t value) {
-        if(row < 0 || row >= rows) return;
+        if(row < 0 || row >= rows || column < 0 || column >= cols) return;
         data[row][column] = value;
     }
 

@@ -89,9 +89,10 @@ optional<int> SRTMManager::get_elevation(double lat, double lon) {
         return nullopt;
     }
 
-    uint32_t y = static_cast<uint32_t>((lat-bottom)*SAMPLES_PER_DEG+0.5);
-    uint32_t x = static_cast<uint32_t>((lon-left)*SAMPLES_PER_DEG+0.5);
-    size_t pos = (2*((TILE_SIZE-y)*TILE_SIZE+x)) ;
+    // rows run from the north edge (row 0) to the south edge (row SAMPLES_PER_DEG)
+    uint32_t y = std::min(static_cast<uint32_t>((lat-bottom)*SAMPLES_PER_DEG+0.5), TILE_SIZE-1);
+    uint32_t x = std::min(static_cast<uint32_t>((lon-left)*SAMPLES_PER_DEG+0.5), TILE_SIZE-1);
+    size_t pos = 2*(static_cast<size_t>(TILE_SIZE-1-y)*TILE_SIZE+x);
 
     char* first = tiles[name];
     uint8_t msb = static_cast<uint8_t>(first[pos]);

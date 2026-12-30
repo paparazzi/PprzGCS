@@ -2,7 +2,7 @@
 #define GRAPHLABEL_H
 
 #include <QWidget>
-#include <QTime>
+#include <QElapsedTimer>
 
 class GraphLabel : public QWidget
 {
@@ -36,16 +36,17 @@ private:
     double timespan;  // total time the graph represent (in seconds)
     double min, max;
 
-    QList<std::tuple<QTime, double>> data;
+    QElapsedTimer clock;  // monotonic: QTime wraps at midnight
+    QList<std::tuple<qint64, double>> data;  // (clock ms, value)
     QString unit;
 
-    int precision;
+    int precision = 2;
 
-    bool dual_text;
+    bool dual_text = false;
     QString secondary_text;
 
-    bool indicator;
-    double indicator_angle;
+    bool indicator = false;
+    double indicator_angle = 0.0;
 };
 
 #endif // GRAPHLABEL_H

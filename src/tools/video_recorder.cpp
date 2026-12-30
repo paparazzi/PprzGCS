@@ -427,6 +427,18 @@ void VideoRecorder::startProcess(Camera* c) {
         }
         p->deleteLater();
     });
+    connect(p, &QProcess::errorOccurred, this, [=,this](QProcess::ProcessError e) {
+        // not started (ffmpeg missing...): no finished then, so not running, tried again by the retry timer
+        if(e == QProcess::FailedToStart && c->process == p) {
+            c->process = nullptr;
+            c->error = "ffmpeg did not start: " + p->errorString();
+            if(!c->logged.contains(c->error)) {
+                c->logged.insert(c->error);
+                qDebug() << "video" << c->config.label << c->error;
+            }
+            p->deleteLater();
+        }
+    });
     p->start("ffmpeg", args);
 }
 

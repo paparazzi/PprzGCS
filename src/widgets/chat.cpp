@@ -342,7 +342,13 @@ void Chat::onAcDeleted(QString ac_id) {
     auto ac = AircraftManager::get()->getAircraft(ac_id);
     auto idx = ui->name_combo->findText(ac->name());
     if(idx != -1) {
+        if(idx == ui->name_combo->currentIndex()) {
+            // its messages go to all, not to the next aircraft in the list
+            int all = ui->name_combo->findText("All");
+            ui->name_combo->setCurrentIndex(all != -1 ? all : 0);
+        }
         ui->name_combo->removeItem(idx);
+        updateDestButton();
     }
     if(filters.contains(ac_id)) {
         auto b = filters.take(ac_id);

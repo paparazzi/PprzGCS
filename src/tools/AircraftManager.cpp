@@ -107,6 +107,13 @@ void AircraftManager::newAircraftConfig(pprzlink::Message msg) {
 
 void AircraftManager::addAircraft(ConfigData* config) {
     QString id = config->getId();
+    if(isLoaded(id)) {
+        // two configs of the same aircraft loaded at the same time (http: NEW_AIRCRAFT and the
+        // answer to AIRCRAFTS_REQ), or the same flight plan opened twice
+        qDebug() << "Aircraft" << id << "already loaded";
+        config->deleteLater();
+        return;
+    }
     if(!seen_ids.contains(id)) {
         seen_ids.insert(id);
         if(!show_only.isEmpty() && !show_only.contains(config->getName()) && !show_only.contains(id)) {
@@ -267,15 +274,23 @@ void ConfigData::fetch(QString uri, std::function<void(QByteArray)> callback, st
         auto netacc = new QNetworkAccessManager(this);
         connect(netacc, &QNetworkAccessManager::finished, this, [=,this](QNetworkReply* reply) {
             auto data = reply->readAll();
+            reply->deleteLater();
             if(reply->error() == QNetworkReply::NetworkError::NoError) {
-                callback(data);
+                // nothing catches an exception from here (with file:// the dispatcher does): a flight
+                // plan or airframe that cannot be read would end the program
+                try {
+                    callback(data);
+                } catch(const std::exception& e) {
+                    qCritical() << "Error while loading" << uri << ":" << e.what();
+                } catch(const char* e) {
+                    qCritical() << "Error while loading" << uri << ":" << e;
+                }
             } else {
                 qDebug() << "Error for" << uri << ":" << reply->error();
                 if(on_error) {
                     on_error();
                 }
             }
-            reply->deleteLater();
         });
         QNetworkRequest request(uri);
         netacc->get(request);

@@ -246,6 +246,7 @@ int main(int argc, char *argv[])
         parser.addVersionOption();
         parser.addOption({{"c", "configure"}, "Configure app settings."});
         parser.addOption({{"s", "silent"}, "Silent mode."});
+        parser.addOption({"verbose", "Verbose output (debug messages)."});   // (-v is --version)
         parser.addOption({{"f", "fpedit"}, "edit flight plan", "file"});
         parser.addOption({{"b", "bus"}, "Ivy bus", "bus"});
         parser.addOption({{"g", "swarm-conf", "groups-conf"},
@@ -275,7 +276,7 @@ int main(int argc, char *argv[])
         }
         parser.process(args);
 
-        setVerbose(parser.isSet("v"));
+        setVerbose(parser.isSet("verbose"));
 
         setSpeech(parser.isSet("speech"));
         pprzApp()->toolbox()->speaker()->enableSpeech(parser.isSet("speech"));

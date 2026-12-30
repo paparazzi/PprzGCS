@@ -72,7 +72,8 @@ Point2DLatLon CoordinatesTransform::ltp_to_wgs84(Point2DLatLon origin, double x,
 
 void CoordinatesTransform::wgs84_to_ltp(Point2DLatLon origin, Point2DLatLon geo, double& x, double& y) {
     const std::lock_guard<std::recursive_mutex> lock(mtx);
-    auto target = QString("+proj=ortho +lat_0=%1 +lon_0=%2").arg(origin.lat()).arg(origin.lon());
+    // the same digits as ltp_to_wgs84, so that the two are inverses
+    auto target = QString("+proj=ortho +lat_0=%1 +lon_0=%2").arg(origin.lat(), 0, 'f', 7).arg(origin.lon(),  0, 'f', 7);
 
     QString proj_name = "EPSG:4326_" + target;
     //const auto proj = proj_create_crs_to_crs (pj_context, "EPSG:4326", target.toStdString().c_str(), nullptr);
