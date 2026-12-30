@@ -358,9 +358,11 @@ Plotter::Plotter(QString ac_id, QWidget *parent) : QWidget(parent),
         msg.getField("phi", phi);
         msg.getField("theta", theta);
         msg.getField("psi", psi);
-        record(ROLL, qRadiansToDegrees(phi), t, 2);
-        record(PITCH, qRadiansToDegrees(theta), t, 2);
-        record(YAW, fmod(qRadiansToDegrees(psi) + 360., 360.), t, 2);
+        double roll = phi, pitch = theta, yaw = psi;
+        AircraftManager::get()->shownEulers(this->ac_id, roll, pitch, yaw);
+        record(ROLL, qRadiansToDegrees(roll), t, 2);
+        record(PITCH, qRadiansToDegrees(pitch), t, 2);
+        record(YAW, fmod(qRadiansToDegrees(yaw) + 360., 360.), t, 2);
     });
     telemetry("ROTORCRAFT_FP", [=, this](pprzlink::Message& msg, qint64 t) {
         int32_t phi, theta, psi, veast, vnorth;
@@ -369,10 +371,12 @@ Plotter::Plotter(QString ac_id, QWidget *parent) : QWidget(parent),
         msg.getField("psi", psi);
         msg.getField("veast", veast);
         msg.getField("vnorth", vnorth);
-        const double att = 0.0139882, spd = 0.0000019;
-        record(ROLL, phi * att, t, 1);
-        record(PITCH, theta * att, t, 1);
-        record(YAW, fmod(psi * att + 360., 360.), t, 1);
+        const double att = 1. / (1 << 12), spd = 0.0000019;     // ANGLE_BFP to rad, SPEED_BFP to m/s
+        double roll = phi * att, pitch = theta * att, yaw = psi * att;
+        AircraftManager::get()->shownEulers(this->ac_id, roll, pitch, yaw);
+        record(ROLL, qRadiansToDegrees(roll), t, 1);
+        record(PITCH, qRadiansToDegrees(pitch), t, 1);
+        record(YAW, fmod(qRadiansToDegrees(yaw) + 360., 360.), t, 1);
         record(SPEED, std::hypot(veast * spd, vnorth * spd), t, 1);
     });
     telemetry("AIRSPEED", [=, this](pprzlink::Message& msg, qint64 t) {

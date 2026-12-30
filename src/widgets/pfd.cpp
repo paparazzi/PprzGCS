@@ -39,16 +39,21 @@ Pfd::Pfd(QWidget *parent) : QWidget(parent), current_ac("")
         msg.getField("phi", phi);
         msg.getField("theta", theta);
         msg.getField("psi", psi);
-        const float r2d = 180.f / static_cast<float>(M_PI);
-        updateAttitude(sender, phi * r2d, theta * r2d, psi * r2d);
+        double roll = phi, pitch = theta, yaw = psi;
+        AircraftManager::get()->shownEulers(sender, roll, pitch, yaw);
+        const double r2d = 180. / M_PI;
+        updateAttitude(sender, roll * r2d, pitch * r2d, yaw * r2d);
     });
     PprzDispatcher::get()->bindOptional("ROTORCRAFT_FP", this, [=,this](QString sender, pprzlink::Message msg) {
         int32_t phi, theta, psi;
         msg.getField("phi", phi);
         msg.getField("theta", theta);
         msg.getField("psi", psi);
-        const float coef = 0.0139882f;   // ANGLE_BFP to deg
-        updateAttitude(sender, phi * coef, theta * coef, psi * coef);
+        const double coef = 1. / (1 << 12);     // ANGLE_BFP to rad
+        double roll = phi * coef, pitch = theta * coef, yaw = psi * coef;
+        AircraftManager::get()->shownEulers(sender, roll, pitch, yaw);
+        const double r2d = 180. / M_PI;
+        updateAttitude(sender, roll * r2d, pitch * r2d, yaw * r2d);
     });
     setToolTip("Right click: pilot or ground view");
 }

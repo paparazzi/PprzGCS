@@ -101,6 +101,9 @@ public:
     void newAircraftConfig(pprzlink::Message msg);
     /// a shown aircraft (a hidden one is as unknown to the widgets)
     bool aircraftExists(QString id);
+    /// The ZYX Euler angles (rad) of the attitude of an aircraft, as its telemetry sends them (ROTORCRAFT_FP,
+    /// ATTITUDE), converted in place to ZXY for the aircraft whose attitude is shown in ZXY (Airframe::eulersZxy)
+    void shownEulers(QString ac_id, double &phi, double &theta, double &psi);
     void removeAircraft(QString ac_id);
 
     /**

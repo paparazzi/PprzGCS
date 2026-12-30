@@ -23,6 +23,12 @@ void AircraftManager::setToolbox(PprzToolbox* toolbox) {
     connect(PprzDispatcher::get(), &PprzDispatcher::waypoint_moved, this, &AircraftManager::moveWaypoint);
 }
 
+void AircraftManager::shownEulers(QString ac_id, double &phi, double &theta, double &psi) {
+    if(isLoaded(ac_id) && getAircraft(ac_id)->getAirframe()->eulersZxy()) {
+        eulers_zxy_of_zyx(phi, theta, psi);
+    }
+}
+
 Aircraft* AircraftManager::getAircraft(QString id) {
     if(aircrafts.find(id) != aircrafts.end()) {
         return aircrafts[id];

@@ -490,16 +490,20 @@ MapWidget::MapWidget(QWidget *parent) : Map2D(parent),
         if(!ref) {
             return;     // not the origin yet: FLIGHT_PARAM
         }
-        int32_t east, north, psi;
+        int32_t east, north, phi, theta, psi;
         msg.getField("east", east);
         msg.getField("north", north);
+        msg.getField("phi", phi);
+        msg.getField("theta", theta);
         msg.getField("psi", psi);
         const double pos_coef = 0.0039063;      // POS_BFP to m
-        const double angle_coef = 0.0139882;    // ANGLE_BFP to deg
+        const double angle_coef = 1. / (1 << 12);   // ANGLE_BFP to rad
+        double roll = phi * angle_coef, pitch = theta * angle_coef, yaw = psi * angle_coef;
+        AircraftManager::get()->shownEulers(sender, roll, pitch, yaw);   // the heading of tailsitters is the ZXY yaw
         auto pos = CoordinatesTransform::get()->ltp_to_wgs84(Point2DLatLon(ref->lat, ref->lon),
                                                              east * pos_coef, north * pos_coef);
         direct_position[sender].start();
-        setAircraftPose(sender, pos, psi * angle_coef);
+        setAircraftPose(sender, pos, yaw * 180. / M_PI);
     });
     connect(PprzDispatcher::get(), &PprzDispatcher::nav_status, this, &MapWidget::updateTarget);
     connect(PprzDispatcher::get(), &PprzDispatcher::circle_status, this, &MapWidget::updateNavShape);
